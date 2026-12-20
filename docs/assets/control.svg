@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 250" role="img" aria-label="控制状态机"><style>
+text{font-family:-apple-system,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;fill:#1d1d1f;font-size:15px;text-anchor:middle;font-weight:600}
+text.sm{font-size:12px;font-weight:400;fill:#5f6368}
+.box rect{fill:#f3f3f1;stroke:#d9d9d5;stroke-width:1.5}
+.enc rect{fill:#e3eefb;stroke:#257de0}.head rect{fill:#dff5ef;stroke:#00b894}.ctl rect{fill:#fdebe1;stroke:#f47230}
+.int rect{fill:#ffffff;stroke:#a7a7a2;stroke-dasharray:4 3}
+.ln{fill:none;stroke:#5f6368;stroke-width:1.6}.dash{stroke-dasharray:5 4}.ah{fill:#5f6368}
+.grid{stroke:#e3e3e0}.tick{fill:#5f6368;font-size:12px;font-weight:400}
+.lab{font-size:13px;font-weight:400;text-anchor:end}.val{font-size:13px;text-anchor:start}
+.bar{fill:#a7a7a2}.bar.hl{fill:#257de0}.bar.exp{fill:#a7a7a2;opacity:.55}.hit{fill:transparent}
+.inlab{fill:#fff;font-size:12px}.s1{fill:#257de0}.s2{fill:#f47230}.s3{fill:#00b894}.s4{fill:#f2a600}
+</style><rect width="100%" height="100%" fill="#ffffff" rx="10"/>
+ <defs><marker id="ar2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" class="ah"/></marker></defs>
+ <g class="box"><rect x="20" y="60" width="150" height="70" rx="35"/><text x="95" y="90">巡岛</text><text x="95" y="110" class="sm">patrol_head + pitch_head</text></g>
+ <g class="box"><rect x="250" y="60" width="150" height="70" rx="35"/><text x="95" y="0"/><text x="325" y="90">贴岸对准</text><text x="325" y="110" class="sm">朝鱼走到水边</text></g>
+ <g class="box"><rect x="480" y="60" width="150" height="70" rx="35"/><text x="555" y="90">抛竿瞄准</text><text x="555" y="110" class="sm">闭环拖圈 · 跟鱼</text></g>
+ <g class="box"><rect x="710" y="60" width="170" height="70" rx="35"/><text x="795" y="90">等咬钩 / 拉鱼</text><text x="795" y="110" class="sm">起竿 · 红线连点</text></g>
+ <path d="M170,95 H248" class="ln" marker-end="url(#ar2)"/><text x="209" y="85" class="sm">发现鱼</text>
+ <path d="M400,95 H478" class="ln" marker-end="url(#ar2)"/><text x="439" y="85" class="sm">进入射程</text>
+ <path d="M630,95 H708" class="ln" marker-end="url(#ar2)"/><text x="669" y="85" class="sm">圈压中鱼</text>
+ <path d="M795,130 C795,200 95,200 95,132" class="ln" marker-end="url(#ar2)"/><text x="445" y="192" class="sm">钓上 / 超时 / 竿已收回 → 左转回海岸继续巡岛</text>
+ <path d="M325,60 C325,28 95,28 95,58" class="ln dash" marker-end="url(#ar2)"/><text x="210" y="22" class="sm">鱼太远 / 鱼影消失</text>
+ <g class="box int"><rect x="250" y="210" width="400" height="34" rx="6"/><text x="450" y="232" class="sm">任意状态可中断：对话框 → 单击关闭 · 没体力 → 按 Z · 卡住 → 脱困 · 失焦 → 暂停</text></g>
+</svg>

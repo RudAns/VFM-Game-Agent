@@ -1,83 +1,157 @@
+<div align="center">
+
 # VFM Game Agent
 
 **Pixel-to-Action Game Control with Frozen Vision Foundation Models**
 
-基于视觉基础模型的游戏 Agent：只看屏幕画面，只用键盘鼠标操作。第一个任务是《星布谷地》自动钓鱼：沿海岸绕岛、发现鱼、走到岸边、拖动瞄准圈抛竿、起竿、拉鱼，全程无人操作。
+基于视觉基础模型的游戏 Agent：只看屏幕画面，只用键盘鼠标操作
 
-- 感知：两个冻结的自监督视觉基础模型（Vision Foundation Model），DINOv2-small 看空间、V-JEPA 2 ViT-L 看时序，上面挂 14 个小任务头
-- 控制：5 Hz 显式状态机（巡岛 → 贴岸对准 → 抛竿瞄准 → 拉鱼），对话框、没体力、卡住、失焦可随时中断
-- 数据：约 15 小时游戏录像（画面 + 键鼠事件），标签大多由程序自动生成
+![Python](https://img.shields.io/badge/Python-3.11-3776AB?logo=python&logoColor=white)
+![PyTorch](https://img.shields.io/badge/PyTorch-CUDA-EE4C2C?logo=pytorch&logoColor=white)
+![DINOv2](https://img.shields.io/badge/Encoder-DINOv2--small-257de0)
+![V-JEPA 2](https://img.shields.io/badge/Encoder-V--JEPA%202%20ViT--L-257de0)
+![Platform](https://img.shields.io/badge/Platform-Windows-0078D6?logo=windows&logoColor=white)
 
-**技术报告**：[docs/tech_report/index.html](docs/tech_report/index.html)（单文件，下载后用浏览器打开）
+<img src="docs/assets/demo.gif" width="640" alt="一次完整的钓鱼循环：巡岛、贴岸对准、抛竿瞄准、拉鱼">
 
-## 当前效果（2026-12-21）
+<sub>一次完整循环（2 倍速）：巡岛发现鱼 → 走到岸边 → 拖动瞄准圈抛竿 → 起竿拉鱼 → 继续巡岛。橙圈 = 检测到的鱼，绿圈 = 瞄准圈。</sub>
+
+</div>
+
+---
+
+## 简介
+
+第一个任务是《星布谷地》自动钓鱼：Agent 沿海岸绕岛，发现鱼影后走到岸边，按住左键拖动瞄准圈抛竿，咬钩时起竿，鱼线变红时连点，钓上后继续巡岛，全程无人操作。
+
+| | |
+|---|---|
+| 🎮 **输入** | 只有游戏窗口画面（DXGI 截屏），不读内存、不读游戏数据 |
+| 🖱️ **输出** | 只有键盘鼠标（Windows SendInput），和真人设备一样 |
+| 👁️ **感知** | 两个冻结的自监督视觉基础模型：DINOv2-small（空间）+ V-JEPA 2 ViT-L（时序），上挂 14 个轻量任务头 |
+| 🧭 **控制** | 5 Hz 显式状态机，对话框、没体力、卡住、失焦可随时中断 |
+| 📼 **数据** | 约 15 小时游戏录像（画面 + 键鼠事件），标签大多由程序自动生成 |
+
+## 效果
+
+<table>
+<tr>
+<td width="44%">
 
 | 指标 | 数值 |
 |---|---|
-| 每 10 分钟钓上 | 19.8 条（32 分钟实跑，67 竿 64 条） |
-| 钓上率 | 96% |
-| 最长连续运行 | 4.4 小时，404 条 |
-| 步间隔中位数 | 200 ms（5 Hz） |
+| 每 10 分钟钓上 | **19.8 条** |
+| 钓上率 | **96%**（67 竿 64 条） |
+| 最长连续运行 | **4.4 小时**，404 条 |
+| 决策频率 | **5 Hz**，步间隔中位数 200 ms |
 
-## 目录
+<sub>数据来自 2026-12-21 的 32 分钟实跑；最长连续运行为 2026-12-19。</sub>
 
-```
-agent/        Agent：主循环与状态机（auto_fish.py）、编码器封装、各任务头及训练脚本
-recorder/     录制器：DXGI 截屏 + Raw Input 键鼠，输出 video.mp4 / frames.csv / input.jsonl
-dataset/      录像 → 训练样本（帧 + 动作）
-tools/        数据检查、离线评估、本地控制面板（tools/panel）
-docs/         技术报告、交接文档（HANDOFF.md）、操作流程、研究计划
-```
+</td>
+<td width="56%">
 
-模型权重（`models/`）、录像（`data/`）和运行日志（`logs/`）体积大，不放进仓库。
+<img src="docs/assets/results.svg" alt="各局每 10 分钟钓上条数">
 
-## 环境
+</td>
+</tr>
+</table>
 
-- Windows 10/11，NVIDIA 显卡（开发用 RTX 3090 24 GB）
-- 游戏用窗口化或无边框窗口，放在主显示器上（DXGI 截屏不支持独占全屏）
-- 游戏以管理员权限运行时，Agent 和录制器也要在管理员终端里运行
+## 系统架构
 
-```
+<img src="docs/assets/architecture.svg" alt="系统架构">
+
+每一步：截屏后整帧上传显卡，一次完成 5 种裁剪缩放；DINOv2 每步计算一次特征格，供所有空间类任务头共享；V-JEPA 2 只在拉鱼阶段运行，看最近 16 帧。任务头输出概率、坐标或转向量，由状态机组合成键鼠动作。
+
+### 感知：编码器 + 任务头
+
+| 模型 | 输入 | 作用 |
+|---|---|---|
+| **DINOv2-small**（冻结） | 单帧 | 空间特征：东西在哪 |
+| **V-JEPA 2 ViT-L**（冻结） | 16 帧视频 | 时序特征：动作与变化 |
+| 找鱼 `fish_head_hr_v5` | DINOv2 896×504 | 巡岛找鱼、瞄准阶段跟踪游动的鱼 |
+| 巡岛 `patrol_head v12` / 俯仰 `pitch_head v1` | DINOv2 224×168 | 沿海岸绕岛、保持视角 |
+| 瞄准圈 `aim_head` | DINOv2 448×336 | 闭环把瞄准圈拖到鱼上 |
+| 咬钩 / 竿状态 / 红线 | DINOv2 896×504 | 起竿时机、该等还是该拉、红线连点 |
+| 计数 / 没体力 / 对话框 | DINOv2 | 统计钓上、按 Z 吃东西、关闭弹窗 |
+| 拉鱼策略 / 钓上判定 | V-JEPA 2 | 拉鱼时的按键、判断是否钓上 |
+
+<sub>任务头都是 1–3 层卷积或 MLP，单次推理约 1 ms。完整清单（14 个头的训练数据与标签）见技术报告。</sub>
+
+### 控制：状态机
+
+<img src="docs/assets/control.svg" alt="控制状态机">
+
+## 截图
+
+<table>
+<tr>
+<td><img src="docs/tech_report/img/patrol.jpg" alt="巡岛找鱼"><br><sub><b>巡岛</b>：在远处水面发现鱼影（橙圈）</sub></td>
+<td><img src="docs/tech_report/img/aim.jpg" alt="抛竿瞄准"><br><sub><b>抛竿瞄准</b>：瞄准圈（绿）闭环拖向跟踪中的鱼（橙）</sub></td>
+</tr>
+<tr>
+<td><img src="docs/tech_report/img/line.jpg" alt="红线连点"><br><sub><b>拉鱼</b>：鱼线变红，红线头触发连点</sub></td>
+<td><img src="docs/tech_report/img/dialog.jpg" alt="对话框"><br><sub><b>中断</b>：稀有鱼对话框，识别后单击关闭</sub></td>
+</tr>
+</table>
+
+## 数据与训练
+
+- **录像**：84 段、约 15 小时，每段同时记录视频（2560×1600，30 fps）、每帧时间戳和每个键鼠事件
+- **从操作反推标签**：人类起竿前 3 步 = 咬钩；拉鱼时是否连点 = 红线；按键节奏 = 竿状态
+- **前瞻标签**：巡岛转向取未来 1.6 秒鼠标位移的均值，消除示范前导帧的偏差
+- **伪标签与自训练**：找鱼头用旧模型的高置信轨迹作标签，再对弱轨迹人工核对真鱼与难负例
+- **合成数据**：对话框头把截下的对话框贴到 2913 张真实画面上训练
+- **纠正示范**：Agent 实跑出错的地方，由人类录一段正确操作补进训练集
+
+编码器权重全程冻结，只训练任务头；每次改动先做离线考卷，再实跑对照，变差就回退。
+
+## 快速开始
+
+**环境**：Windows 10/11，NVIDIA 显卡（开发用 RTX 3090 24 GB）。游戏用窗口化或无边框窗口，放在主显示器上；游戏以管理员权限运行时，Agent 也要在管理员终端里运行。
+
+```bash
 pip install torch --index-url https://download.pytorch.org/whl/cu128
 pip install -r requirements.txt -r requirements-agent.txt
 ```
 
-pip 遇到 GBK 解码错误时，先 `set PYTHONUTF8=1`。首次运行会把 DINOv2 和 V-JEPA 2 权重下载到 `models/`。
+> pip 遇到 GBK 解码错误时，先 `set PYTHONUTF8=1`。首次运行会把 DINOv2 和 V-JEPA 2 权重下载到 `models/`；任务头权重不在仓库中。
 
-## 使用
-
-**控制面板（推荐）**：双击 `start_panel.bat`，在浏览器里启动自动钓鱼和录像。面板显示加载进度，就绪后切回游戏按 F8 开始 / 暂停。
+**控制面板（推荐）**：双击 `start_panel.bat`，在浏览器里启动自动钓鱼和录像。面板显示加载进度，就绪后切回游戏按 **F8** 开始 / 暂停。
 
 **命令行**：
 
+```bash
+python -m agent.auto_fish --window "星布谷地"     # 参数见 -h，面板使用的默认组合见 tools/panel/server.py
 ```
-python -m agent.auto_fish --window "星布谷地"
-```
-
-完整参数（各任务头路径、阈值开关）见 `python -m agent.auto_fish -h` 和 `tools/panel/server.py` 中面板使用的默认组合。
 
 **录制示范**：
 
-```
-python -m recorder.record --list-windows
-python -m recorder.record --window "星布谷地" --task fishing
+```bash
+python -m recorder.record --window "星布谷地" --task fishing     # F9 开始/停止，F10 标记，Ctrl+C 退出
+python tools/check_sync.py data/recordings/<task>/<时间> --overlay 10 20   # 检查画面与键鼠是否同步
 ```
 
-F9 开始 / 停止一段，F10 标记当前时刻（用于事后复查），Ctrl+C 退出。输出在 `data/recordings/<task>/<时间>/`。
-
-检查录像与键鼠是否同步：
+## 目录结构
 
 ```
-python tools/check_sync.py data/recordings/<task>/<时间> --overlay 10 20
+agent/          主循环与状态机（auto_fish.py）、编码器封装、各任务头及训练脚本
+recorder/       录制器：DXGI 截屏 + Raw Input 键鼠
+dataset/        录像 → 训练样本（帧 + 动作）
+tools/          数据检查、离线评估、本地控制面板（tools/panel）
+docs/           技术报告、开发日志、操作流程
 ```
+
+模型权重（`models/`）、录像（`data/`）和运行日志（`logs/`）体积大，不在仓库中。
 
 ## 文档
 
-- [docs/tech_report/index.html](docs/tech_report/index.html)：技术报告（架构、模型、数据、实验结果）。改了数据后用 `python docs/tech_report/build.py` 重新生成。
-- [docs/HANDOFF.md](docs/HANDOFF.md)：开发日志与交接（每次改动、备份、实跑结论）
-- [docs/操作流程.md](docs/操作流程.md)：一步步的操作说明
-- [docs/research-plan.md](docs/research-plan.md)：最初的研究计划
+| 文档 | 内容 |
+|---|---|
+| [技术报告](docs/tech_report/index.html) | 架构、模型、数据、实验结果、失败的尝试与局限（单文件 HTML，下载后用浏览器打开） |
+| [开发日志](docs/HANDOFF.md) | 每次改动、备份、实跑结论 |
+| [操作流程](docs/操作流程.md) | 一步步的操作说明 |
+| [研究计划](docs/research-plan.md) | 最初的研究计划 |
 
 ## 说明
 
-本项目是个人研究，只通过屏幕画面和标准键鼠输入与游戏交互，不读取或修改游戏内存与文件。
+个人研究项目。Agent 只通过屏幕画面和标准键鼠输入与游戏交互，不读取或修改游戏的内存与文件。

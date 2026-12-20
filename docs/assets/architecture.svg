@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 330" role="img" aria-label="系统架构"><style>
+text{font-family:-apple-system,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;fill:#1d1d1f;font-size:15px;text-anchor:middle;font-weight:600}
+text.sm{font-size:12px;font-weight:400;fill:#5f6368}
+.box rect{fill:#f3f3f1;stroke:#d9d9d5;stroke-width:1.5}
+.enc rect{fill:#e3eefb;stroke:#257de0}.head rect{fill:#dff5ef;stroke:#00b894}.ctl rect{fill:#fdebe1;stroke:#f47230}
+.int rect{fill:#ffffff;stroke:#a7a7a2;stroke-dasharray:4 3}
+.ln{fill:none;stroke:#5f6368;stroke-width:1.6}.dash{stroke-dasharray:5 4}.ah{fill:#5f6368}
+.grid{stroke:#e3e3e0}.tick{fill:#5f6368;font-size:12px;font-weight:400}
+.lab{font-size:13px;font-weight:400;text-anchor:end}.val{font-size:13px;text-anchor:start}
+.bar{fill:#a7a7a2}.bar.hl{fill:#257de0}.bar.exp{fill:#a7a7a2;opacity:.55}.hit{fill:transparent}
+.inlab{fill:#fff;font-size:12px}.s1{fill:#257de0}.s2{fill:#f47230}.s3{fill:#00b894}.s4{fill:#f2a600}
+</style><rect width="100%" height="100%" fill="#ffffff" rx="10"/>
+ <defs><marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" class="ah"/></marker></defs>
+ <g class="box"><rect x="10" y="130" width="120" height="70" rx="8"/><text x="70" y="160">游戏窗口</text><text x="70" y="180" class="sm">DXGI 截屏 5 Hz</text></g>
+ <g class="box"><rect x="160" y="130" width="130" height="70" rx="8"/><text x="225" y="160">显卡预处理</text><text x="225" y="180" class="sm">5 种裁剪 / 缩放</text></g>
+ <g class="box enc"><rect x="320" y="40" width="170" height="80" rx="8"/><text x="405" y="72">DINOv2-small</text><text x="405" y="94" class="sm">冻结 · 单帧 · 空间</text></g>
+ <g class="box enc"><rect x="320" y="210" width="170" height="80" rx="8"/><text x="405" y="242">V-JEPA 2 ViT-L</text><text x="405" y="264" class="sm">冻结 · 16 帧 · 时序</text></g>
+ <g class="box head"><rect x="520" y="25" width="160" height="110" rx="8"/><text x="600" y="50">11 个空间头</text><text x="600" y="72" class="sm">找鱼 ×2 · 巡岛 · 俯仰 · 瞄准圈</text><text x="600" y="90" class="sm">咬钩 · 竿状态 · 红线</text><text x="600" y="108" class="sm">计数 · 体力 · 对话框</text></g>
+ <g class="box head"><rect x="520" y="205" width="160" height="90" rx="8"/><text x="600" y="232">3 个时序头</text><text x="600" y="254" class="sm">拉鱼策略 · 竿状态</text><text x="600" y="272" class="sm">钓上判定</text></g>
+ <g class="box ctl"><rect x="710" y="110" width="170" height="110" rx="8"/><text x="795" y="140">控制状态机</text><text x="795" y="162" class="sm">巡岛 → 对准 → 抛竿</text><text x="795" y="180" class="sm">→ 拉鱼 · 中断处理</text><text x="795" y="204" class="sm">SendInput 键鼠</text></g>
+ <path d="M130,165 H158" class="ln" marker-end="url(#ar)"/>
+ <path d="M290,150 C305,150 300,80 318,80" class="ln" marker-end="url(#ar)"/>
+ <path d="M290,180 C305,180 300,250 318,250" class="ln" marker-end="url(#ar)"/>
+ <path d="M490,80 H518" class="ln" marker-end="url(#ar)"/>
+ <path d="M490,250 H518" class="ln" marker-end="url(#ar)"/>
+ <path d="M680,80 C700,80 690,150 708,150" class="ln" marker-end="url(#ar)"/>
+ <path d="M680,250 C700,250 690,185 708,185" class="ln" marker-end="url(#ar)"/>
+ <path d="M795,220 V318 H70 V202" class="ln dash" marker-end="url(#ar)"/>
+ <text x="430" y="305" class="sm">键盘鼠标操作改变游戏画面（闭环）</text>
+</svg>
