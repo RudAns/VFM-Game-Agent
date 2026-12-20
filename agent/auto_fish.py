@@ -67,6 +67,7 @@ def main():
     ap.add_argument("--cool-near-y", type=float, default=0.22, help="冷却期内仍可锁定的近处鱼：conf≥0.65 且 y≥此值（远处刚放弃的鱼 y 小，仍被冷却挡住）；设 1 = 冷却期全部忽略（旧行为）")
     ap.add_argument("--pitch-head", default=os.path.join("models", "pitch_head_v1.pt"), help="俯仰角模型（只用它的 dy）；空字符串 = 用巡岛模型自己的 dy")
     ap.add_argument("--dialog-head", default=os.path.join("models", "dialog_head_v1.pt"), help="游戏对话框检测（新鱼图鉴等），看到就左键点掉；空 = 关")
+    ap.add_argument("--far-wait-steps", type=int, default=75, help="鱼稍远够不着时站在岸边最多等几步（5 步=1 秒）；0 = 旧行为（立刻放弃回去巡岛）")
     ap.add_argument("--cover-d", type=float, default=9.0, help="抛竿：鱼消失时瞄准圈距鱼 ≤ 此值才当作「被瞄准圈盖住」继续抛；否则当作游走（9 = 旧行为）")
     ap.add_argument("--cancel-land-s", type=float, default=1.8, help="取消抛竿：松手（=甩线）后等线落水多少秒再点收线（录像实测松手后约 1.4 s 线才落水，0.45 s 时点击无效）")
     ap.add_argument("--no-bite-s", type=float, default=11.0, help="抛竿后多少秒无咬钩自动收竿继续巡岛")
@@ -120,6 +121,7 @@ def main():
         from agent.dialog_head import load_dialog_head
         dialog_head = load_dialog_head(a.dialog_head, dev)
     dialog_hits = 0; total_dialogs = 0
+    far_hold = 0   # steps spent standing at the shore waiting for a just-out-of-range fish to swim closer
     fish_roi = tuple(ck_fh.get("roi") or FISH_ROI)
     patrol_fish_roi = (0.04, 0.12, 0.98, 0.72)  # wide peripheral scan so far-right/left fish are never missed!
 
@@ -265,7 +267,7 @@ def main():
                     hands.release_all()
                 mover.clear()
                 mode = "patrol"; fish_win.clear(); align_steps = align_retry = shore_stall = align_lost = 0
-                align_settling = False
+                align_settling = False; far_hold = 0
                 cast_steps = aim_seen = aim_miss = aim_stuck = last_live_fish_step = on_target = 0
                 best_dist = 999.0; rapid_active = had_red_line = False; post_fish_dy = 0.0
                 reel_steps = reel_act_steps = reel_idle_steps = hook_hits = catch_hits = patrol_cool = stuck_cnt = escape_left = post_fish_turn = 0
@@ -394,7 +396,7 @@ def main():
                         max_w = max(fish_win)
                         if fish_conf >= 0.65 or (n_med >= 2 and max_w >= 0.45):
                             target_fx, target_fy = fx, fy
-                            mode = "align"; fish_win.clear()
+                            mode = "align"; fish_win.clear(); far_hold = 0
                             align_steps = align_retry = shore_stall = align_lost = 0
                             approach_goal = 5; align_settling = False
                             print(f"🐟 发现真鱼！conf={fish_conf:.2f} 位置=({fx:.2f}, {fy:.2f}) → 贴近海边对准")
@@ -458,8 +460,20 @@ def main():
                         best_dist = 999.0; rapid_active = had_red_line = False; post_fish_dy = 0.0
                         print(f"🎯 已贴岸停稳，锁定鱼影 ({target_fx:.2f}, {target_fy:.2f}) → 闭环拖动瞄准圈抛竿")
                     elif align_lost >= 6:
-                        mode = "patrol"; patrol_cool = 6
+                        mode = "patrol"; patrol_cool = 6; far_hold = 0
                         print("👀 贴岸过程中鱼影消失 → 继续巡岛")
+                    elif far_hold > 0:
+                        # Standing at the water's edge, fish just out of reach: keep facing it, do NOT walk away.
+                        # 4 runs: such fish were caught 243 times after leaving & coming back (median 4 s, 90% within 15 s)
+                        far_hold += 1
+                        err_x = target_fx - 0.50
+                        dx = float(np.clip(err_x * 600.0, -240.0, 240.0))
+                        if target_fy >= a.min_fish_y and abs(err_x) <= 0.12:
+                            far_hold = 0; align_settling = True
+                            print(f"🐟 鱼游近了（y={target_fy:.2f}）→ 抛竿")
+                        elif far_hold > a.far_wait_steps:
+                            far_hold = 0; mode = "patrol"; patrol_cool = 12; skip_xy = (target_fx, target_fy)
+                            print(f"📏 等了 {a.far_wait_steps / 5:.0f} 秒鱼还是太远（y={target_fy:.2f}）→ 跳过，继续巡岛")
                     else:
                         err_x = target_fx - 0.50
                         # Real 3-step (0.6s) motion check: walking straight gives diff3 ~13..20, stopped at shoreline gives <8.5
@@ -482,10 +496,13 @@ def main():
                         if ready and a.min_fish_y > 0 and target_fy < a.min_fish_y:
                             if align_steps < approach_goal + 9 and shore_stall < 2:
                                 ready = False            # still walking: keep approaching the fish
+                            elif a.far_wait_steps > 0:
+                                ready = False; far_hold = 1
+                                print(f"⏳ 鱼稍远（y={target_fy:.2f} < {a.min_fish_y:.2f}）→ 站在岸边等它游近（最多 {a.far_wait_steps / 5:.0f} 秒）")
                             else:
                                 mode = "patrol"; patrol_cool = 12; skip_xy = (target_fx, target_fy)
                                 print(f"📏 鱼太远（y={target_fy:.2f} < {a.min_fish_y:.2f}，超出抛竿范围）→ 跳过，继续巡岛")
-                        if mode != "align":
+                        if mode != "align" or far_hold > 0:
                             pass
                         elif ready:
                             align_settling = True  # 1 stationary step to stop walking & lock fish cleanly
@@ -572,7 +589,7 @@ def main():
                                 time.sleep(0.50)
                                 if align_retry < 2:
                                     align_retry += 1
-                                    mode = "align"; align_steps = 0; approach_goal = 7
+                                    mode = "align"; align_steps = 0; approach_goal = 7; far_hold = 0
                                     align_settling = False; shore_stall = 0; align_lost = 0
                                     print(f"📏 瞄准圈已顶到最大半径仍够不到鱼（距鱼 {dist:.2f}）→ 收竿继续贴岸靠近（第 {align_retry} 次）")
                                 else:
@@ -605,7 +622,7 @@ def main():
                                 # No aiming circle appeared -> character is too far from the water's edge!
                                 if align_retry < 3:
                                     align_retry += 1
-                                    mode = "align"; align_steps = 0; approach_goal = 5
+                                    mode = "align"; align_steps = 0; approach_goal = 5; far_hold = 0
                                     align_settling = False; shore_stall = 0; align_lost = 0
                                     print(f"🌊 未出现瞄准圈（离海边太远，aim={aim_conf:.2f}）→ 第 {align_retry} 次往前贴近海边重试")
                                 else:
