@@ -1,0 +1,21 @@
+# 录制数据、特征缓存、模型权重不进仓库
+data/
+recordings/
+features/
+checkpoints/
+*.pt
+*.safetensors
+*.mp4
+__pycache__/
+.venv/
+models/
+logs/
+processed_*/
+backups/
+tmp_peek/
+*.bak*
+*.jpg
+*.png
+*.webm
+*.npy
+*.npz

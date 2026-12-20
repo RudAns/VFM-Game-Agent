@@ -1,0 +1,5 @@
+# Stage 0: recorder (Windows)
+dxcam>=0.0.5
+av>=12
+numpy
+opencv-python
