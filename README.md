@@ -1,8 +1,10 @@
-# PureSight Agent
+# VFM Game Agent
 
-**纯视觉游戏 Agent**：只看屏幕画面、只用键盘鼠标操作的游戏 Agent。第一个任务是《星布谷地》自动钓鱼：沿海岸绕岛、发现鱼、走到岸边、拖动瞄准圈抛竿、起竿、拉鱼，全程无人操作。
+**Pixel-to-Action Game Control with Frozen Vision Foundation Models**
 
-- 感知：两个冻结的自监督视觉编码器，DINOv2-small 看空间、V-JEPA 2 ViT-L 看时序，上面挂 14 个小任务头
+基于视觉基础模型的纯视觉游戏 Agent：只看屏幕画面、只用键盘鼠标操作的游戏 Agent。第一个任务是《星布谷地》自动钓鱼：沿海岸绕岛、发现鱼、走到岸边、拖动瞄准圈抛竿、起竿、拉鱼，全程无人操作。
+
+- 感知：两个冻结的自监督视觉基础模型（Vision Foundation Model），DINOv2-small 看空间、V-JEPA 2 ViT-L 看时序，上面挂 14 个小任务头
 - 控制：5 Hz 显式状态机（巡岛 → 贴岸对准 → 抛竿瞄准 → 拉鱼），对话框、没体力、卡住、失焦可随时中断
 - 数据：约 15 小时游戏录像（画面 + 键鼠事件），标签大多由程序自动生成
 
