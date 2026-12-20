@@ -67,7 +67,7 @@ def main():
     ap.add_argument("--cool-near-y", type=float, default=0.22, help="冷却期内仍可锁定的近处鱼：conf≥0.65 且 y≥此值（远处刚放弃的鱼 y 小，仍被冷却挡住）；设 1 = 冷却期全部忽略（旧行为）")
     ap.add_argument("--pitch-head", default=os.path.join("models", "pitch_head_v1.pt"), help="俯仰角模型（只用它的 dy）；空字符串 = 用巡岛模型自己的 dy")
     ap.add_argument("--dialog-head", default=os.path.join("models", "dialog_head_v1.pt"), help="游戏对话框检测（新鱼图鉴等），看到就左键点掉；空 = 关")
-    ap.add_argument("--far-wait-steps", type=int, default=75, help="鱼稍远够不着时站在岸边最多等几步（5 步=1 秒）；0 = 旧行为（立刻放弃回去巡岛）")
+    ap.add_argument("--far-wait-steps", type=int, default=0, help="鱼稍远够不着时站在岸边最多等几步（5 步=1 秒）；0 = 旧行为（立刻放弃回去巡岛）")
     ap.add_argument("--cover-d", type=float, default=9.0, help="抛竿：鱼消失时瞄准圈距鱼 ≤ 此值才当作「被瞄准圈盖住」继续抛；否则当作游走（9 = 旧行为）")
     ap.add_argument("--cancel-land-s", type=float, default=1.8, help="取消抛竿：松手（=甩线）后等线落水多少秒再点收线（录像实测松手后约 1.4 s 线才落水，0.45 s 时点击无效）")
     ap.add_argument("--no-bite-s", type=float, default=11.0, help="抛竿后多少秒无咬钩自动收竿继续巡岛")
