@@ -19,3 +19,4 @@ tmp_peek/
 *.webm
 *.npy
 *.npz
+!docs/tech_report/img/*.jpg
