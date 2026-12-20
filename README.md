@@ -16,6 +16,12 @@
 
 <sub>一次完整循环（2 倍速）：巡岛发现鱼 → 走到岸边 → 拖动瞄准圈抛竿 → 起竿拉鱼 → 继续巡岛。橙圈 = 检测到的鱼，绿圈 = 瞄准圈。</sub>
 
+<br><br>
+
+<a href="https://github.com/RudAns/vfm-game-agent/releases/latest/download/VFM-Game-Agent-Technical-Report.html"><img src="https://img.shields.io/badge/%E6%8A%80%E6%9C%AF%E6%8A%A5%E5%91%8A-%E7%82%B9%E5%87%BB%E4%B8%8B%E8%BD%BD%20HTML-257de0?style=for-the-badge" alt="技术报告：点击下载 HTML"></a>
+
+<sub>GitHub 不能直接显示 HTML 页面，点击后会下载报告，用浏览器打开即可（单文件，图片已内嵌）。</sub>
+
 </div>
 
 ---
@@ -133,7 +139,7 @@ docs/           技术报告、开发日志、操作流程
 
 | 文档 | 内容 |
 |---|---|
-| [技术报告](docs/tech_report/index.html) | 架构、模型、数据、实验结果、失败的尝试与局限（单文件 HTML，下载后用浏览器打开） |
+| [技术报告（点击下载）](https://github.com/RudAns/vfm-game-agent/releases/latest/download/VFM-Game-Agent-Technical-Report.html) | 14 节、14 张图：架构、每个模型的数据与考卷、控制参数、实验结果、失败案例与局限（单文件 HTML，用浏览器打开；源文件 [docs/tech_report/index.html](docs/tech_report/index.html)） |
 | [开发日志](docs/HANDOFF.md) | 每次改动、备份、实跑结论 |
 | [操作流程](docs/操作流程.md) | 一步步的操作说明 |
 | [研究计划](docs/research-plan.md) | 最初的研究计划 |

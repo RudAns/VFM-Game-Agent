@@ -1,12 +1,18 @@
-"""Build docs/tech_report/index.html: a single self-contained file (images inlined as base64).
+"""Build docs/tech_report/index.html: one self-contained file (images inlined as base64, charts as inline SVG).
 
     python docs/tech_report/build.py
+
+Numbers come from logs/autofish_*.jsonl (summarised in data.json and the tables below), offline
+evaluation scripts and docs/HANDOFF.md.
 """
 import base64
 import html
+import json
 import os
 
 HERE = os.path.dirname(os.path.abspath(__file__))
+E = html.escape
+D = json.load(open(os.path.join(HERE, "data.json"), encoding="utf-8"))
 
 
 def img(name):
@@ -14,9 +20,15 @@ def img(name):
         return "data:image/jpeg;base64," + base64.b64encode(f.read()).decode()
 
 
-E = html.escape
+def fig(body, cap, n):
+    return f'<figure>{body}<figcaption><b>图 {n}</b>　{cap}</figcaption></figure>'
 
-# ----------------------------------------------------------------- data (from logs/autofish_*.jsonl)
+
+def pic(name, alt):
+    return f'<img src="{img(name)}" alt="{E(alt)}" loading="lazy">'
+
+
+# ================================================================= data
 RUNS = [  # id, label, active min, casts, catches, per10, note
     ("20261219_121625", "12-19 长跑", 263.6, 439, 404, 15.3, "4.4 小时连续运行"),
     ("20261220_080502", "12-20 夜跑（前 2.5 h）", 149.2, 259, 235, 15.8, "之后被新鱼对话框挡住 5.5 h（已修复）"),
@@ -25,83 +37,182 @@ RUNS = [  # id, label, active min, casts, catches, per10, note
     ("20261221_015933", "12-21 当前版本", 32.3, 67, 64, 19.8, "瞄准跟鱼换高分辨率模型后"),
 ]
 MODES = [("patrol", "巡岛"), ("align", "贴岸对准"), ("cast", "抛竿瞄准"), ("reel", "等咬钩 / 拉鱼")]
-SHARE = [  # run label, % per mode (escape folded into patrol)
-    ("12-20 下午", [37, 30, 4, 28]),
-    ("实验：原地等鱼", [17, 59, 3, 21]),
-    ("12-21 当前版本", [31, 19, 5, 45]),
-]
+SHARE = [("12-20 下午", [37, 30, 4, 28]), ("实验：原地等鱼", [17, 59, 3, 21]), ("12-21 当前版本", [31, 19, 5, 45])]
 
 MODELS = [
-    # name, encoder / input, output, training data & labels, role
-    ("DINOv2-small", "ViT-S/14，2200 万参数，冻结", "每 14×14 像素一个 384 维特征", "不训练（Meta 自监督预训练）", "空间感知：东西在哪"),
+    ("DINOv2-small", "ViT-S/14，2200 万参数，冻结", "每 14×14 像素块一个 384 维特征", "不训练（Meta 自监督预训练）", "空间感知：东西在哪"),
     ("V-JEPA 2 ViT-L", "视频 ViT，3 亿参数，冻结；全图 + 中央裁剪两路 16 帧", "时空特征", "不训练（Meta 自监督预训练）", "时序感知：动作与变化"),
-    ("找鱼 fish_head_hr_v5", "DINOv2 896×504 → 64×36 特征格", "鱼影热力图", "旧模型轨迹做伪标签 + 自训练；149 条弱轨迹人工核对（107 真鱼、22 难负例）；光照/天气增强", "巡岛找鱼；瞄准阶段跟踪游动的鱼"),
-    ("巡岛 patrol_head v12", "DINOv2 224×168（遮掉顶部 9% 与底部 12% 界面）", "转向 dx、是否前进", "人类沿岸行走示范 + 纠正示范；标签取未来 1.6 s 鼠标位移均值（look-ahead）", "沿海岸逆时针绕岛，绕码头、避悬崖"),
-    ("俯仰 pitch_head v1", "同上", "垂直视角 dy", "人类调整视角的示范", "保持能同时看到前方地形和海面的俯仰角"),
-    ("旧找鱼 fish_head_dino", "DINOv2 448×336", "鱼影热力图", "人工 + 自动标注的鱼影帧", "瞄准阶段跟鱼的后备（高分辨率头没看到时）"),
+    ("找鱼 fish_head_hr_v5", "DINOv2 896×504 → 64×36 特征格", "鱼影热力图", "旧模型轨迹做伪标签 + 自训练；149 条弱轨迹人工核对", "巡岛找鱼；瞄准阶段跟踪游动的鱼"),
+    ("旧找鱼 fish_head_dino", "DINOv2 448×336", "鱼影热力图", "人工 + 自动标注的鱼影帧", "瞄准阶段跟鱼的后备"),
     ("瞄准圈 aim_head", "DINOv2 448×336", "瞄准圈位置", "瞄准圈标注帧 + 366 张负样本", "闭环把瞄准圈拖到鱼上"),
+    ("巡岛 patrol_head v12", "DINOv2 224×168（遮掉顶部 9%、底部 12% 界面）", "转向 dx、前进概率", "人类沿岸示范 + 纠正示范；前瞻标签", "沿海岸逆时针绕岛"),
+    ("俯仰 pitch_head v1", "同上", "垂直视角 dy", "人类调整视角的示范", "保持能同时看到地形和海面的俯仰角"),
     ("咬钩 bite_head", "DINOv2 896×504", "咬钩概率", "人类起竿前 3 步为正例", "看到咬钩提示立刻起竿"),
     ("竿状态 rod_head", "DINOv2 896×504", "收回 / 瞄准 / 等待 / 拉鱼", "按人类按键节奏自动标注", "判断该等、该拉还是回到巡岛"),
-    ("红线 line_head_col13", "DINOv2 896×504 + 细线颜色 2 通道", "连点概率", "人类拉鱼时是否连点", "鱼线变红立刻连点，避免断线"),
-    ("拉鱼策略 policy_fish_hybrid", "V-JEPA 2 双流特征 + 小 CNN", "按键", "行为克隆（人类钓鱼录像）", "拉鱼时长按 / 松开"),
+    ("红线 line_head_col13", "DINOv2 896×504 + 细线颜色 2 通道", "连点概率", "人类拉鱼时是否连点", "鱼线变红立刻连点"),
     ("钓上计数 catch_head", "DINOv2 896×504", "鱼名弹窗概率", "三局录像弹窗逐个人工核对", "统计钓上条数"),
     ("没体力 eat_head", "DINOv2 896×504", "提示概率", "提示条自动标注", "没力气时按 Z 吃东西"),
-    ("对话框 dialog_head v1", "DINOv2 224×168", "对话框概率", "合成数据：对话框贴到 2913 张真实画面上", "新鱼图鉴等对话框出现时单击关闭"),
-    ("V-JEPA 头 bite_rod / catch_judge", "V-JEPA 2 双流特征", "竿状态、钓上判定", "按键节奏自动标注；钓上片段", "拉鱼阶段入口判断（部分已由高分辨率头接管）"),
+    ("对话框 dialog_head v1", "DINOv2 224×168", "对话框概率", "对话框贴到 2913 张真实画面上合成", "新鱼图鉴等对话框出现时单击关闭"),
+    ("拉鱼策略 policy_fish_hybrid", "V-JEPA 2 双流特征 + 小 CNN", "按键", "行为克隆（人类钓鱼录像）", "拉鱼时长按 / 松开"),
+    ("V-JEPA 竿状态 bite_rod", "V-JEPA 2 双流特征", "竿状态", "按键节奏自动标注", "拉鱼阶段入口判断"),
+    ("钓上判定 catch_judge", "V-JEPA 2 双流特征", "钓上 / 未钓上", "钓上片段，验证 88/88", "后备计数"),
+]
+
+PARAMS = [
+    ("决策频率", "5 Hz（每步 200 ms）", "固定节拍，推理快于节拍时等待"),
+    ("抛竿最远距离", "画面纵坐标 y ≥ 0.31", "游戏本身限制：所有记录中瞄准圈最远到 0.307"),
+    ("贴岸就绪", "|水平误差| ≤ 0.09，且到水边或已走够步数", "到位后进入瞄准"),
+    ("瞄准跟鱼半径", "0.30（画面宽度比例）", "在上一次目标附近找鱼；高分辨率检测需连续 2 帧、相距 ≤ 0.08"),
+    ("松手距离", "瞄准圈与鱼距离 ≤ 0.05，连续 2 步", "--release-dist 0.05 --release-steps 2"),
+    ("无咬钩超时", "11 秒", "自动收竿回巡岛"),
+    ("拉鱼时限", "32 秒（大鱼仍在线上时 60 秒）", "防止卡在拉鱼"),
+    ("卡住检测", "画面差分 < 9.5 或 DINO 相似度 ≥ 0.80，连续 10 步", "触发脱困（后退 + 转向）"),
+    ("对话框检测", "每 3 步一次，连续 2 次 ≥ 0.5", "先把光标移到窗口内对话框上再单击"),
+    ("沿岸侧移", "最多 20 步（4 秒）", "鱼稍远时按 W + A/D 沿岸横移"),
 ]
 
 ABLATIONS = [
     ("瞄准阶段跟鱼", "低分辨率找鱼头 → 高分辨率找鱼头", "489 帧瞄准画面中跟住鱼的比例", "41%", "95%", "已上线"),
-    ("巡岛转向标签", "当前帧鼠标 → 未来 1.6 s 鼠标均值", "直线海岸平均转向（应接近 0 或左转）", "v10：−30", "v11：−78", "已上线"),
-    ("巡岛：内陆回海", "v11 → v12（+2 段转身示范）", "实跑走向内陆那一刻的转向（负 = 向左回海）", "+64", "+4", "已上线"),
-    ("对话框检测", "无 → dialog_head v1", "真实对话框帧 / 3598 帧无对话框画面", "—", "命中 0.97–1.00 / 误报 0", "已上线"),
+    ("巡岛转向标签", "当前帧鼠标 → 未来 1.6 s 均值", "直线海岸平均转向（负 = 左转，应左转）", "−30", "−78", "已上线"),
+    ("巡岛：内陆回海", "v11 → v12（+2 段转身示范）", "实跑走向内陆那一刻的转向", "+64", "+4", "已上线"),
+    ("俯仰独立成头", "巡岛头兼管俯仰 → 独立 pitch_head", "视角过平时应往下压（正值）", "+18", "+66", "已上线"),
+    ("对话框检测", "无 → dialog_head v1", "真实对话框帧 / 无对话框 3598 帧", "—", "0.97–1.00 / 误报 0", "已上线"),
+    ("红线颜色通道", "纯 DINOv2 → + 细线颜色", "雪天失败段红线出现后 4 步连点概率", "0.40–0.44", "0.77–0.84", "已上线"),
+    ("夜间竿状态", "V-JEPA 竿状态 → 高分辨率 rod_head", "夜里 36 步「等待」判对", "29", "35", "已上线"),
     ("远处的鱼", "放弃回巡岛 → 原地等 15 s", "每 10 分钟钓上", "12.2", "8.6", "回退"),
-    ("盲抛保护", "无 → 圈压鱼才放竿（cover-d 0.10）", "实跑行为", "—", "抛竿 / 取消死循环", "回退"),
+    ("盲抛保护", "无 → 圈压鱼才放竿", "实跑行为", "—", "抛竿 / 取消死循环", "回退"),
+]
+
+PATROL = [  # version, change, sea-tip, straight beach, inland, coast
+    ("v9", "基线", "−19", "−111", "+32", "−30"),
+    ("v10", "+ 纠正示范（转弯帧标为前进）", "−45", "−30", "+25", "−34"),
+    ("v11", "前瞻标签（未来 1.6 s）", "−56", "−78", "+30", "−37"),
+    ("v12", "+ 2 段「方向跑偏后转身」示范", "−58", "−70", "+41", "−42"),
 ]
 
 
-# ----------------------------------------------------------------- charts (inline SVG)
-def bar_chart():
-    w, left, right, rowh = 760, 190, 70, 34
-    h = 24 + rowh * len(RUNS) + 30
-    vmax = 22
+# ================================================================= chart helpers (inline SVG, CSS-themed)
+def hbars(rows, vmax, unit="", ticks=None, w=760, left=200, ref=None, aria=""):
+    """rows: (label, value, cls, tooltip)"""
+    rowh, right = 32, 80
+    h = 18 + rowh * len(rows) + 30
     x = lambda v: left + (w - left - right) * v / vmax
-    out = [f'<svg viewBox="0 0 {w} {h}" role="img" aria-label="各局每 10 分钟钓上条数" class="chart">']
-    for t in (0, 5, 10, 15, 20):
-        out.append(f'<line x1="{x(t):.1f}" y1="14" x2="{x(t):.1f}" y2="{h-26}" class="grid"/>'
-                   f'<text x="{x(t):.1f}" y="{h-8}" class="tick" text-anchor="middle">{t}</text>')
-    for i, (rid, lab, act, k, c, p, note) in enumerate(RUNS):
-        y = 20 + i * rowh
-        cls = "bar exp" if "实验" in lab else ("bar hl" if i == len(RUNS) - 1 else "bar")
-        out.append(f'<g class="row"><title>{E(lab)}：{p} 条 / 10 分钟（{c}/{k} 竿，有效 {act:.0f} 分钟）— {E(note)}</title>'
-                   f'<rect x="0" y="{y-4}" width="{w}" height="{rowh}" class="hit"/>'
-                   f'<text x="{left-10}" y="{y+15}" class="lab" text-anchor="end">{E(lab)}</text>'
-                   f'<path d="M{x(0):.1f},{y+2} H{x(p)-4:.1f} a4,4 0 0 1 4,4 v10 a4,4 0 0 1 -4,4 H{x(0):.1f} Z" class="{cls}"/>'
-                   f'<text x="{x(p)+8:.1f}" y="{y+16}" class="val">{p}</text></g>')
-    out.append("</svg>")
-    return "".join(out)
+    o = [f'<svg viewBox="0 0 {w} {h}" role="img" aria-label="{E(aria)}" class="chart">']
+    for t in ticks or []:
+        o.append(f'<line x1="{x(t):.1f}" y1="10" x2="{x(t):.1f}" y2="{h-26}" class="grid"/><text x="{x(t):.1f}" y="{h-8}" class="tick" text-anchor="middle">{t}</text>')
+    if ref is not None:
+        o.append(f'<line x1="{x(ref):.1f}" y1="6" x2="{x(ref):.1f}" y2="{h-26}" class="refl"/>')
+    for i, (lab, v, cls, tip) in enumerate(rows):
+        y = 16 + i * rowh
+        o.append(f'<g class="row"><title>{E(tip or lab)}</title><rect x="0" y="{y-5}" width="{w}" height="{rowh}" class="hit"/>'
+                 f'<text x="{left-10}" y="{y+14}" class="lab" text-anchor="end">{E(lab)}</text>'
+                 f'<path d="M{x(0):.1f},{y+1} H{max(x(v)-4, x(0)):.1f} a4,4 0 0 1 4,4 v10 a4,4 0 0 1 -4,4 H{x(0):.1f} Z" class="bar {cls}"/>'
+                 f'<text x="{x(v)+8:.1f}" y="{y+15}" class="val">{v}{unit}</text></g>')
+    o.append("</svg>")
+    return "".join(o)
+
+
+def bar_chart():
+    rows = [(l, p, "exp" if "实验" in l else ("hl" if i == len(RUNS) - 1 else ""), f"{l}：{p} 条/10 分钟（{c}/{k} 竿，有效 {a:.0f} 分钟）— {n}")
+            for i, (_, l, a, k, c, p, n) in enumerate(RUNS)]
+    return hbars(rows, 22, ticks=(0, 5, 10, 15, 20), aria="各局每 10 分钟钓上条数")
 
 
 def share_chart():
     w, left, right, rowh = 760, 150, 20, 46
     h = 10 + rowh * len(SHARE) + 8
     x = lambda v: left + (w - left - right) * v / 100
-    out = [f'<svg viewBox="0 0 {w} {h}" role="img" aria-label="各模式时间占比" class="chart">']
+    o = [f'<svg viewBox="0 0 {w} {h}" role="img" aria-label="各模式时间占比" class="chart">']
     for i, (lab, vals) in enumerate(SHARE):
         y = 10 + i * rowh
-        out.append(f'<text x="{left-10}" y="{y+20}" class="lab" text-anchor="end">{E(lab)}</text>')
+        o.append(f'<text x="{left-10}" y="{y+20}" class="lab" text-anchor="end">{E(lab)}</text>')
         acc = 0
         for j, v in enumerate(vals):
             x0, x1 = x(acc) + (1 if j else 0), x(acc + v) - (1 if j < len(vals) - 1 else 0)
-            out.append(f'<g><title>{E(lab)} · {MODES[j][1]}：{v}%</title>'
-                       f'<rect x="{x0:.1f}" y="{y+4}" width="{max(x1-x0,0):.1f}" height="24" class="s{j+1}" rx="{4 if j in (0, len(vals)-1) else 0}"/>')
+            o.append(f'<g><title>{E(lab)} · {MODES[j][1]}：{v}%</title><rect x="{x0:.1f}" y="{y+4}" width="{max(x1-x0,0):.1f}" height="24" class="s{j+1}" rx="{4 if j in (0, len(vals)-1) else 0}"/>')
             if v >= 8:
-                out.append(f'<text x="{(x0+x1)/2:.1f}" y="{y+21}" class="inlab" text-anchor="middle">{v}%</text>')
-            out.append("</g>")
+                o.append(f'<text x="{(x0+x1)/2:.1f}" y="{y+21}" class="inlab" text-anchor="middle">{v}%</text>')
+            o.append("</g>")
             acc += v
-    out.append("</svg>")
+    o.append("</svg>")
     legend = "".join(f'<span><i class="sw s{j+1}"></i>{n}</span>' for j, (_, n) in enumerate(MODES))
-    return f'<div class="legend">{legend}</div>' + "".join(out)
+    return f'<div class="legend">{legend}</div>' + "".join(o)
+
+
+def histogram(counts, x0, dx, xlabel, aria, ref=None, reflab="", w=760, h=230, unit=""):
+    left, right, top, bot = 50, 20, 18, 44
+    n = len(counts); cmax = max(counts)
+    X = lambda v: left + (w - left - right) * (v - x0) / (n * dx)
+    Y = lambda c: top + (h - top - bot) * (1 - c / cmax)
+    o = [f'<svg viewBox="0 0 {w} {h}" role="img" aria-label="{E(aria)}" class="chart">']
+    for k in range(0, n + 1, max(1, n // 6)):
+        v = x0 + k * dx
+        o.append(f'<line x1="{X(v):.1f}" y1="{top}" x2="{X(v):.1f}" y2="{h-bot}" class="grid"/><text x="{X(v):.1f}" y="{h-bot+18}" class="tick" text-anchor="middle">{v:g}</text>')
+    o.append(f'<line x1="{left}" y1="{h-bot}" x2="{w-right}" y2="{h-bot}" class="axis"/>')
+    for i, c in enumerate(counts):
+        if c == 0:
+            continue
+        xa, xb = X(x0 + i * dx) + 1, X(x0 + (i + 1) * dx) - 1
+        o.append(f'<rect x="{xa:.1f}" y="{Y(c):.1f}" width="{xb-xa:.1f}" height="{h-bot-Y(c):.1f}" class="hbar" rx="2"><title>{x0+i*dx:g}–{x0+(i+1)*dx:g}{unit}：{c}</title></rect>')
+    if ref is not None:
+        o.append(f'<line x1="{X(ref):.1f}" y1="{top-8}" x2="{X(ref):.1f}" y2="{h-bot}" class="refl"/><text x="{X(ref)+6:.1f}" y="{top+6}" class="tick" text-anchor="start">{E(reflab)}</text>')
+    o.append(f'<text x="{(left+w-right)/2:.1f}" y="{h-6}" class="tick" text-anchor="middle">{E(xlabel)}</text></svg>')
+    return "".join(o)
+
+
+def episode_chart():
+    ep = D["episode"]
+    w, h, left, right, top, bot = 760, 280, 46, 100, 40, 40
+    T = ep[-1][0]
+    X = lambda t: left + (w - left - right) * t / T
+    Y = lambda v: top + (h - top - bot) * (1 - v)
+    o = [f'<svg viewBox="0 0 {w} {h}" role="img" aria-label="一次完整钓鱼循环中各模型的输出" class="chart">']
+    names = dict(MODES)
+    seg = []
+    for t, m, *_ in ep:
+        if not seg or seg[-1][1] != m:
+            seg.append([t, m])
+    for i, (t, m) in enumerate(seg):
+        t1 = seg[i + 1][0] if i + 1 < len(seg) else T
+        j = [k for k, _ in MODES].index(m)
+        o.append(f'<rect x="{X(t)+1:.1f}" y="{top-30}" width="{X(t1)-X(t)-2:.1f}" height="18" class="s{j+1}" rx="3"><title>{names[m]}：{t:.1f}–{t1:.1f} s</title></rect>')
+        if X(t1) - X(t) > 40:
+            o.append(f'<text x="{(X(t)+X(t1))/2:.1f}" y="{top-17}" class="inlab" text-anchor="middle">{names[m] if X(t1)-X(t) > 80 else names[m][:2]}</text>')
+    for v in (0, 0.5, 1):
+        o.append(f'<line x1="{left}" y1="{Y(v):.1f}" x2="{w-right}" y2="{Y(v):.1f}" class="grid"/><text x="{left-8}" y="{Y(v)+4:.1f}" class="tick" text-anchor="end">{v:g}</text>')
+    for t in range(0, int(T) + 1, 5):
+        o.append(f'<text x="{X(t):.1f}" y="{h-bot+18}" class="tick" text-anchor="middle">{t}</text>')
+    o.append(f'<text x="{(left+w-right)/2:.1f}" y="{h-6}" class="tick" text-anchor="middle">时间（秒）</text>')
+    for e in ep:
+        if e[6]:
+            o.append(f'<line x1="{X(e[0]):.1f}" y1="{Y(0)}" x2="{X(e[0]):.1f}" y2="{Y(1)}" class="rapid"><title>红线连点 {e[0]:.1f} s</title></line>')
+    series = [("鱼影", 2, "l1"), ("咬钩", 4, "l2"), ("红线", 5, "l3")]
+    for name, k, cls in series:
+        runs, cur = [], []
+        for e in ep:
+            if e[k] >= 0 and not (k == 2 and e[1] == "reel"):
+                cur.append((X(e[0]), Y(e[k])))
+            elif cur:
+                runs.append(cur); cur = []
+        if cur:
+            runs.append(cur)
+        for pts in runs:
+            o.append(f'<polyline points="{" ".join(f"{a:.1f},{b:.1f}" for a, b in pts)}" class="{cls}"><title>{name}</title></polyline>')
+    o.append(f'<text x="{X(8.3):.1f}" y="{Y(0.86):.1f}" class="dlab" text-anchor="middle">鱼影置信度</text>')
+    o.append(f'<text x="{X(17):.1f}" y="{Y(0.25):.1f}" class="dlab" text-anchor="middle">咬钩概率</text>')
+    o.append(f'<text x="{X(T)+6:.1f}" y="{Y(0.9):.1f}" class="dlab">红线 0.98</text><text x="{X(T)+6:.1f}" y="{Y(0.9)+15:.1f}" class="dlab">→ 连点</text>')
+    o.append("</svg>")
+    legend = '<div class="legend"><span><i class="ln l1"></i>鱼影置信度</span><span><i class="ln l2"></i>咬钩概率</span><span><i class="ln l3"></i>红线概率</span><span><i class="sw rapidsw"></i>红线连点</span>' + \
+             "".join(f'<span><i class="sw s{j+1}"></i>{n}</span>' for j, (_, n) in enumerate(MODES)) + "</div>"
+    return legend + "".join(o)
+
+
+def fish_exam():
+    data = [("白天", 17, (11, 16, 17)), ("黄昏", 6, (3, 4, 6)), ("夜里", 10, (7, 10, 10)), ("雪夜", 15, (2, 9, 12))]
+    rows = []
+    for name, tot, (a, b, c) in data:
+        rows += [(f"{name}（{tot} 条）· 旧找鱼头", a, "", f"{name}：{a}/{tot}"), (f"{name} · v2", b, "", f"{name}：{b}/{tot}"), (f"{name} · v4", c, "hl", f"{name}：{c}/{tot}")]
+    return hbars(rows, 18, ticks=(0, 5, 10, 15), left=190, aria="找鱼考卷命中数")
 
 
 ARCH = """
@@ -129,7 +240,7 @@ FSM = """
 <svg viewBox="0 0 900 250" class="diagram" role="img" aria-label="控制状态机">
  <defs><marker id="ar2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" class="ah"/></marker></defs>
  <g class="box"><rect x="20" y="60" width="150" height="70" rx="35"/><text x="95" y="90">巡岛</text><text x="95" y="110" class="sm">patrol_head + pitch_head</text></g>
- <g class="box"><rect x="250" y="60" width="150" height="70" rx="35"/><text x="95" y="0"/><text x="325" y="90">贴岸对准</text><text x="325" y="110" class="sm">朝鱼走到水边</text></g>
+ <g class="box"><rect x="250" y="60" width="150" height="70" rx="35"/><text x="325" y="90">贴岸对准</text><text x="325" y="110" class="sm">朝鱼走到水边</text></g>
  <g class="box"><rect x="480" y="60" width="150" height="70" rx="35"/><text x="555" y="90">抛竿瞄准</text><text x="555" y="110" class="sm">闭环拖圈 · 跟鱼</text></g>
  <g class="box"><rect x="710" y="60" width="170" height="70" rx="35"/><text x="795" y="90">等咬钩 / 拉鱼</text><text x="795" y="110" class="sm">起竿 · 红线连点</text></g>
  <path d="M170,95 H248" class="ln" marker-end="url(#ar2)"/><text x="209" y="85" class="sm">发现鱼</text>
@@ -140,41 +251,66 @@ FSM = """
  <g class="box int"><rect x="250" y="210" width="400" height="34" rx="6"/><text x="450" y="232" class="sm">任意状态可中断：对话框 → 单击关闭 · 没体力 → 按 Z · 卡住 → 脱困 · 失焦 → 暂停</text></g>
 </svg>"""
 
+LABELS = """
+<svg viewBox="0 0 900 210" class="diagram" role="img" aria-label="标签生成流程">
+ <defs><marker id="ar3" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" class="ah"/></marker></defs>
+ <g class="box"><rect x="10" y="20" width="170" height="70" rx="8"/><text x="95" y="50">录像</text><text x="95" y="70" class="sm">video.mp4 · frames.csv</text></g>
+ <g class="box"><rect x="10" y="110" width="170" height="70" rx="8"/><text x="95" y="140">键鼠事件</text><text x="95" y="160" class="sm">input.jsonl（Raw Input）</text></g>
+ <g class="box enc"><rect x="240" y="20" width="190" height="70" rx="8"/><text x="335" y="50">5 Hz 对齐 + 编码</text><text x="335" y="70" class="sm">冻结编码器提特征并缓存</text></g>
+ <g class="box head"><rect x="240" y="110" width="190" height="70" rx="8"/><text x="335" y="140">自动标签</text><text x="335" y="160" class="sm">按键反推 · 前瞻 · 伪标签 · 合成</text></g>
+ <g class="box"><rect x="490" y="65" width="170" height="70" rx="8"/><text x="575" y="95">人工核对</text><text x="575" y="115" class="sm">只看可疑样本缩略图</text></g>
+ <g class="box ctl"><rect x="720" y="65" width="170" height="70" rx="8"/><text x="805" y="95">训练任务头</text><text x="805" y="115" class="sm">离线考卷 → 实跑对照</text></g>
+ <path d="M180,55 H238" class="ln" marker-end="url(#ar3)"/><path d="M180,145 H238" class="ln" marker-end="url(#ar3)"/>
+ <path d="M335,90 V108" class="ln" marker-end="url(#ar3)"/>
+ <path d="M430,145 C460,145 460,100 488,100" class="ln" marker-end="url(#ar3)"/>
+ <path d="M660,100 H718" class="ln" marker-end="url(#ar3)"/>
+ <path d="M805,135 V198 H95 V182" class="ln dash" marker-end="url(#ar3)"/><text x="560" y="193" class="sm">实跑录像回流为新数据（自训练 / 纠正示范）</text>
+</svg>"""
+
+# ================================================================= CSS
 CSS = """
-:root{--bg:#fbfbfa;--surface:#ffffff;--ink:#1d1d1f;--ink2:#5f6368;--line:#e3e3e0;--acc:#257de0;--acc2:#f47230;--s1:#257de0;--s2:#f47230;--s3:#00b894;--s4:#f2a600;--grey:#a7a7a2;--code:#f3f3f1}
-@media (prefers-color-scheme:dark){:root{--bg:#141414;--surface:#1c1c1c;--ink:#ececec;--ink2:#a0a0a0;--line:#333;--acc:#338ced;--acc2:#e76624;--s1:#338ced;--s2:#e76624;--s3:#00a888;--s4:#d28e05;--grey:#6b6b6b;--code:#242424}}
+:root{--bg:#fbfbfa;--surface:#ffffff;--ink:#1d1d1f;--ink2:#5f6368;--line:#e3e3e0;--acc:#257de0;--acc2:#f47230;--s1:#257de0;--s2:#f47230;--s3:#00b894;--s4:#f2a600;--grey:#a7a7a2;--code:#f3f3f1;--red:#ec4647}
+@media (prefers-color-scheme:dark){:root{--bg:#141414;--surface:#1c1c1c;--ink:#ececec;--ink2:#a0a0a0;--line:#333;--acc:#338ced;--acc2:#e76624;--s1:#338ced;--s2:#e76624;--s3:#00a888;--s4:#d28e05;--grey:#6b6b6b;--code:#242424;--red:#eb6263}}
 *{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.75 -apple-system,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif}
-.wrap{max-width:980px;margin:0 auto;padding:48px 28px 80px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.8 -apple-system,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif}
+.layout{display:grid;grid-template-columns:240px minmax(0,1fr);max-width:1240px;margin:0 auto}
+aside{position:sticky;top:0;height:100vh;overflow:auto;padding:40px 10px 40px 24px;font-size:13.5px;border-right:1px solid var(--line)}
+aside a{display:block;color:var(--ink2);text-decoration:none;padding:3px 0;line-height:1.45}aside a:hover{color:var(--acc)}aside a.sub{padding-left:14px;font-size:12.5px}
+aside .t{font-weight:650;color:var(--ink);margin-bottom:10px}
+main{padding:48px 44px 90px;max-width:980px}
 header .meta{color:var(--ink2);font-size:14px}
 h1{font-size:34px;line-height:1.3;margin:6px 0 10px;letter-spacing:-.01em}
-h2{font-size:23px;margin:56px 0 14px;padding-top:10px;border-top:1px solid var(--line)}
+h2{font-size:24px;margin:64px 0 14px;padding-top:12px;border-top:1px solid var(--line)}
 h2 .n{color:var(--acc);margin-right:10px;font-variant-numeric:tabular-nums}
-h3{font-size:17px;margin:28px 0 8px}
+h3{font-size:18px;margin:34px 0 8px}
 p{margin:10px 0}
 .abstract{background:var(--surface);border:1px solid var(--line);border-left:4px solid var(--acc);border-radius:8px;padding:18px 22px;margin:22px 0}
 .kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin:22px 0}
 .kpi{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:14px 16px}
-.kpi .v{font-size:30px;font-weight:650;font-variant-numeric:tabular-nums;line-height:1.2}
-.kpi .k{color:var(--ink2);font-size:13px}
-nav.toc{columns:2;font-size:14px;background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:12px 20px}
-nav.toc a{color:var(--ink);text-decoration:none;display:block;padding:2px 0}nav.toc a:hover{color:var(--acc)}
+.kpi .v{font-size:30px;font-weight:650;font-variant-numeric:tabular-nums;line-height:1.2}.kpi .k{color:var(--ink2);font-size:13px}
+.callout{background:var(--surface);border:1px solid var(--line);border-left:4px solid var(--s3);border-radius:8px;padding:12px 18px;margin:16px 0}
 table{width:100%;border-collapse:collapse;font-size:14px;margin:12px 0;background:var(--surface)}
 th,td{border-bottom:1px solid var(--line);padding:8px 10px;text-align:left;vertical-align:top}
 th{font-weight:600;color:var(--ink2);font-size:13px;background:var(--code)}
 td.num,th.num{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
-figure{margin:20px 0}figcaption{color:var(--ink2);font-size:13px;margin-top:6px}
-.shots{display:grid;grid-template-columns:1fr 1fr;gap:12px}
-.shots img{width:100%;border-radius:8px;display:block;border:1px solid var(--line)}
+figure{margin:22px 0}figcaption{color:var(--ink2);font-size:13px;margin-top:8px;line-height:1.6}
+figure img{width:100%;border-radius:8px;display:block;border:1px solid var(--line)}
+.g2{display:grid;grid-template-columns:1fr 1fr;gap:12px;align-items:start}.g2 figure{margin:0}
 .chart,.diagram{width:100%;height:auto;display:block;background:var(--surface);border:1px solid var(--line);border-radius:8px}
-.chart .grid{stroke:var(--line)}.chart .tick{fill:var(--ink2);font-size:12px}
+.chart .grid{stroke:var(--line)}.chart .axis{stroke:var(--ink2)}.chart .tick{fill:var(--ink2);font-size:12px}
 .chart .lab{fill:var(--ink);font-size:13px}.chart .val{fill:var(--ink);font-size:13px;font-weight:600}
-.chart .bar{fill:var(--grey)}.chart .bar.hl{fill:var(--acc)}.chart .bar.exp{fill:var(--grey);opacity:.55}
+.chart .bar{fill:var(--grey)}.chart .bar.hl{fill:var(--acc)}.chart .bar.exp{opacity:.5}.chart .bar.warn{fill:var(--acc2)}
 .chart .hit{fill:transparent}.chart .row:hover .hit{fill:var(--code)}
-.chart .inlab{fill:#fff;font-size:12px;font-weight:600}
+.chart .hbar{fill:var(--acc)}.chart .hbar:hover{opacity:.75}
+.chart .refl{stroke:var(--ink);stroke-width:1.5;stroke-dasharray:4 3}
+.chart .inlab{fill:#fff;font-size:11.5px;font-weight:600}
+.chart polyline{fill:none;stroke-width:2.2;stroke-linejoin:round}.chart .l1{stroke:var(--s1)}.chart .l2{stroke:var(--s2)}.chart .l3{stroke:var(--s3)}
+.chart .dlab{fill:var(--ink);font-size:12px}.chart .rapid{stroke:var(--red);stroke-width:5;opacity:.35}
 .s1{fill:var(--s1)}.s2{fill:var(--s2)}.s3{fill:var(--s3)}.s4{fill:var(--s4)}
-.legend{display:flex;gap:18px;font-size:13px;color:var(--ink2);margin:6px 0}.legend .sw{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:6px;vertical-align:-1px}
-.legend .s1{background:var(--s1)}.legend .s2{background:var(--s2)}.legend .s3{background:var(--s3)}.legend .s4{background:var(--s4)}
+.legend{display:flex;flex-wrap:wrap;gap:6px 18px;font-size:13px;color:var(--ink2);margin:6px 0}
+.legend .sw{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:6px;vertical-align:-1px}
+.legend .ln{display:inline-block;width:18px;height:3px;border-radius:2px;margin-right:6px;vertical-align:3px}
+.legend .s1,.legend .l1{background:var(--s1)}.legend .s2,.legend .l2{background:var(--s2)}.legend .s3,.legend .l3{background:var(--s3)}.legend .s4{background:var(--s4)}.legend .rapidsw{background:var(--red);opacity:.5}
 .diagram text{fill:var(--ink);font-size:15px;text-anchor:middle;font-weight:600}.diagram text.sm{font-size:12px;font-weight:400;fill:var(--ink2)}
 .diagram .box rect{fill:var(--code);stroke:var(--line);stroke-width:1.5}
 .diagram .enc rect{fill:color-mix(in srgb,var(--acc) 14%,var(--surface));stroke:var(--acc)}
@@ -182,48 +318,78 @@ figure{margin:20px 0}figcaption{color:var(--ink2);font-size:13px;margin-top:6px}
 .diagram .ctl rect{fill:color-mix(in srgb,var(--acc2) 14%,var(--surface));stroke:var(--acc2)}
 .diagram .int rect{fill:var(--surface);stroke:var(--grey);stroke-dasharray:4 3}
 .diagram .ln{fill:none;stroke:var(--ink2);stroke-width:1.6}.diagram .dash{stroke-dasharray:5 4}.diagram .ah{fill:var(--ink2)}
-code{background:var(--code);padding:1px 5px;border-radius:4px;font-size:.9em}
+code{background:var(--code);padding:1px 5px;border-radius:4px;font-size:.88em}
 pre{background:var(--code);padding:14px 16px;border-radius:8px;overflow:auto;font-size:13px;line-height:1.6}
-.tag{display:inline-block;font-size:12px;padding:1px 8px;border-radius:10px;border:1px solid var(--line);color:var(--ink2)}
-.tag.ok{border-color:var(--s3);color:var(--s3)}.tag.no{border-color:var(--grey)}
-ul{padding-left:22px}li{margin:4px 0}
+.tag{display:inline-block;font-size:12px;padding:1px 8px;border-radius:10px;border:1px solid var(--line);color:var(--ink2);white-space:nowrap}
+.tag.ok{border-color:var(--s3);color:var(--s3)}
+ul,ol{padding-left:22px}li{margin:4px 0}
 .note{color:var(--ink2);font-size:13px}
-@media(max-width:720px){.kpis{grid-template-columns:1fr 1fr}.shots{grid-template-columns:1fr}nav.toc{columns:1}}
-@media print{body{background:#fff}.wrap{max-width:none}h2{break-before:auto}figure{break-inside:avoid}}
+@media(max-width:980px){.layout{grid-template-columns:1fr}aside{display:none}main{padding:32px 20px}}
+@media(max-width:720px){.kpis{grid-template-columns:1fr 1fr}.g2{grid-template-columns:1fr}}
+@media print{aside{display:none}.layout{display:block}body{background:#fff}figure{break-inside:avoid}}
 """
 
 
 def table(head, rows, num=()):
-    th = "".join(f'<th class="{"num" if i in num else ""}">{E(h)}</th>' for i, h in enumerate(head))
+    th = "".join(f'<th class="{"num" if i in num else ""}">{h}</th>' for i, h in enumerate(head))
     trs = "".join("<tr>" + "".join(f'<td class="{"num" if i in num else ""}">{c}</td>' for i, c in enumerate(r)) + "</tr>" for r in rows)
     return f"<table><thead><tr>{th}</tr></thead><tbody>{trs}</tbody></table>"
 
+
+# ================================================================= sections
+TOC = [
+    ("intro", "引言", []), ("overview", "系统总览", []), ("io", "输入、输出与节拍", []),
+    ("vfm", "视觉基础模型", []),
+    ("perception", "感知模块", [("p-fish", "找鱼"), ("p-aim", "瞄准圈与跟鱼"), ("p-patrol", "巡岛与俯仰"), ("p-rod", "咬钩与竿状态"),
+                               ("p-line", "红线连点"), ("p-count", "计数与体力"), ("p-dialog", "对话框"), ("p-reel", "拉鱼策略")]),
+    ("control", "控制", []), ("data", "数据与标签", []), ("results", "实验结果", []), ("ablation", "关键改动对照", []),
+    ("perf", "实时性能", []), ("failures", "失败案例分析", []), ("limits", "局限与讨论", []), ("repro", "代码与复现", []),
+    ("appendix", "附录", []),
+]
+
+
+def h2(key):
+    i = [k for k, _, _ in TOC].index(key)
+    return f'<h2 id="{key}"><span class="n">{i+1}</span>{TOC[i][1]}</h2>'
+
+
+def sub(key):
+    for i, (_, _, subs) in enumerate(TOC):
+        for j, (k, t) in enumerate(subs):
+            if k == key:
+                return f'<h3 id="{k}">{i+1}.{j+1}　{t}</h3>'
+
+
+aside = '<div class="t">目录</div>' + "".join(
+    f'<a href="#{k}">{i+1}. {t}</a>' + "".join(f'<a class="sub" href="#{sk}">{i+1}.{j+1} {st}</a>' for j, (sk, st) in enumerate(subs))
+    for i, (k, t, subs) in enumerate(TOC))
 
 runs_tbl = table(["运行", "有效时长", "抛竿", "钓上", "钓上率", "每 10 分钟", "备注"],
                  [(E(l), f"{a:.0f} min", k, c, f"{c/k:.0%}", f"<b>{p}</b>", E(n)) for _, l, a, k, c, p, n in RUNS], num=(1, 2, 3, 4, 5))
 model_tbl = table(["模型", "输入 / 结构", "输出", "训练数据与标签", "作用"], [[f"<b>{E(m[0])}</b>"] + [E(x) for x in m[1:]] for m in MODELS])
 abl_tbl = table(["改动", "对比", "指标", "之前", "之后", "结论"],
-                [(E(a), E(b), E(c), E(d), E(e), f'<span class="tag {"ok" if f=="已上线" else "no"}">{f}</span>') for a, b, c, d, e, f in ABLATIONS])
-
-SECTIONS = [("overview", "系统总览"), ("perception", "感知：编码器与任务头"), ("control", "控制：状态机与中断"),
-            ("data", "数据与训练方法"), ("results", "实验结果"), ("ablation", "关键改动与对照"),
-            ("perf", "实时性能"), ("lessons", "失败的尝试与经验"), ("limits", "局限与讨论"), ("repro", "代码结构与复现")]
-toc = "".join(f'<a href="#{k}">{i+1}. {v}</a>' for i, (k, v) in enumerate(SECTIONS))
-
-
-def h2(key):
-    i = [k for k, _ in SECTIONS].index(key)
-    return f'<h2 id="{key}"><span class="n">{i+1}</span>{SECTIONS[i][1]}</h2>'
-
+                [(E(a), E(b), E(c), E(d), E(e), f'<span class="tag {"ok" if f=="已上线" else ""}">{f}</span>') for a, b, c, d, e, f in ABLATIONS])
+param_tbl = table(["参数", "取值", "说明"], [tuple(E(x) for x in r) for r in PARAMS])
+patrol_tbl = table(["版本", "改动", "海角卡住", "直线海岸", "内陆回海", "普通海岸"], [tuple(E(x) for x in r) for r in PATROL], num=(2, 3, 4, 5))
+rec = D["rec"]
+rec_tbl = table(["来源", "段数", "时长", "内容"], [
+    ("Agent 实跑与纠正示范（autobase）", rec["autobase"][0], f'{rec["autobase"][1]:.1f} h', "Agent 自动钓鱼时同步录制；失败处由人类录的绕码头、悬崖转身、俯仰示范"),
+    ("人类钓鱼示范（fishing）", rec["fishing"][0], f'{rec["fishing"][1]*60:.0f} min', "人类手动钓鱼，用于咬钩、红线、拉鱼等头"),
+    ("其他（coast / auto）", rec["coast"][0] + rec["auto"][0], f'{(rec["coast"][1]+rec["auto"][1])*60:.0f} min', "早期沿岸行走与自动录制测试"),
+], num=(1, 2))
+infer = hbars([("V-JEPA 2 双流编码", 140.3, "warn", "只在拉鱼阶段运行"), ("DINOv2 巡岛 224×168", 15.6, "hl", ""), ("DINOv2 高清 896×504", 15.0, "hl", ""),
+               ("显卡预处理（含上传）", 14.0, "", "CPU 版约 36 ms"), ("DINOv2 448×336", 13.3, "hl", ""), ("拉鱼策略", 2.7, "", ""), ("红线头", 1.2, "", ""),
+               ("找鱼 / 竿状态 / 咬钩头", 1.0, "", "各约 1 ms")], 160, " ms", ticks=(0, 50, 100, 150), left=210, aria="单次推理耗时")
+bp = D["bite_pct"]
 
 BODY = f"""
 <header>
-<div class="meta">技术报告 · v1.0 · 2026-12-21</div>
+<div class="meta">技术报告 · v1.1 · 2026-12-21</div>
 <h1>基于视觉基础模型的纯视觉游戏 Agent：《星布谷地》自动钓鱼</h1>
-<div class="meta">VFM Game Agent · Pixel-to-Action Game Control with Frozen Vision Foundation Models<br>运行环境 Windows 11 / RTX 3090</div>
+<div class="meta">VFM Game Agent · Pixel-to-Action Game Control with Frozen Vision Foundation Models<br>运行环境 Windows 11 · RTX 3090 24 GB</div>
 </header>
 
-<div class="abstract"><b>摘要</b>　我们实现了一个只看屏幕画面、只通过键盘鼠标操作的游戏 Agent，在《星布谷地》里自动绕岛巡游、发现鱼、走到岸边、拖动瞄准圈抛竿、起竿并拉鱼。感知由两个冻结的视觉基础模型（Vision Foundation Model，自监督预训练：DINOv2-small、V-JEPA 2 ViT-L）提供，上面挂 14 个小型任务头，全部用约 15 小时游戏录像训练，标签绝大多数由程序自动生成。控制是一个 5 Hz 的显式状态机。当前版本在 32 分钟实跑中抛竿 67 次、钓上 64 条（96%），每 10 分钟 19.8 条；此前版本完成过 4.4 小时连续运行（404 条）。</div>
+<div class="abstract"><b>摘要</b>　我们实现了一个只看屏幕画面、只通过键盘鼠标操作的游戏 Agent，在《星布谷地》中自动绕岛巡游、发现鱼、走到岸边、拖动瞄准圈抛竿、起竿并拉鱼。感知由两个冻结的视觉基础模型（Vision Foundation Model，自监督预训练）提供：DINOv2-small 负责空间定位，V-JEPA 2 ViT-L 负责时序理解；其上挂 14 个轻量任务头，用约 15 小时游戏录像训练，标签绝大多数由程序从人类操作中自动反推。控制是一个 5 Hz 的显式状态机。当前版本在 32 分钟实跑中抛竿 67 次、钓上 64 条（96%），每 10 分钟 19.8 条；此前版本完成过 4.4 小时连续运行（404 条）。报告详细介绍每个模块的输入、标签、训练与考卷结果，并如实记录失败的尝试。</div>
 
 <div class="kpis">
 <div class="kpi"><div class="v">19.8</div><div class="k">条 / 10 分钟（当前版本）</div></div>
@@ -232,104 +398,272 @@ BODY = f"""
 <div class="kpi"><div class="v">200 ms</div><div class="k">步间隔中位数（5 Hz）</div></div>
 </div>
 
-<nav class="toc">{toc}</nav>
+{h2("intro")}
+<h3>背景</h3>
+<p>让程序像人一样玩游戏，常见做法有三类：读取游戏内存或接口（不通用，也违背「像人一样」）；用多模态大模型看截图做决定（每次推理 1 秒以上，跟不上实时操作，也给不出像素级坐标）；从零训练卷积网络（需要大量人工标注，换天气、换光照容易失效）。本项目探索第四条路：<b>用冻结的视觉基础模型当「眼睛」，只训练很小的任务头</b>，在只有十几小时录像的条件下做到实时、稳定的闭环控制。</p>
+<h3>目标与约束</h3>
+<ul>
+<li><b>只看画面</b>：输入只有游戏窗口截屏，不读内存、不读游戏文件、不调用任何接口。</li>
+<li><b>只用键鼠</b>：输出只有 Windows SendInput 发出的按键与鼠标相对位移，和真人设备一样。</li>
+<li><b>人类节奏</b>：固定 5 Hz 决策，不做超人速度的操作。</li>
+<li><b>无人值守</b>：能连续运行数小时，自己处理弹窗、卡住、体力不足等情况。</li>
+</ul>
+<h3>主要工作</h3>
+<ol>
+<li>一套完整的纯视觉钓鱼 Agent：巡岛、找鱼、贴岸、瞄准、起竿、拉鱼、计数、异常处理。</li>
+<li>一套低成本的数据方法：从人类键鼠操作自动反推标签、前瞻标签、伪标签自训练、合成数据、纠正示范。</li>
+<li>一套可复现的评估流程：离线考卷 + 实跑对照，所有改动有数据、有回退。</li>
+</ol>
 
 {h2("overview")}
-<h3>任务与约束</h3>
+{fig(ARCH, "系统架构。蓝色为冻结的视觉基础模型，绿色为训练的任务头，橙色为控制层；虚线表示键鼠操作改变游戏画面，形成闭环。", 1)}
+<p>每一步（200 ms）的流程：截屏 → 整帧上传显卡并一次完成 5 种裁剪缩放 → DINOv2 计算一次特征格，所有空间类任务头共享 → 拉鱼阶段额外运行 V-JEPA 2，看最近 16 帧 → 状态机根据当前状态读取需要的任务头输出，合成按键和鼠标位移 → SendInput 发出。</p>
+<h3>一次完整的钓鱼循环</h3>
+{fig(episode_chart(), "当前版本实跑中一次完整循环（约 27 秒）的模型输出。顶部色带是状态机所处的状态。发现鱼后贴岸对准，鱼影置信度升到 0.7–0.8；松手抛竿后进入等咬钩，咬钩概率约在第 19 秒跳到 0.76 触发起竿；拉鱼中红线概率升到 0.98，红色竖条处执行连点；随后钓上，回到巡岛。数据：logs/autofish_20261221_015933.jsonl，340.6–367.5 s。", 2)}
+<div class="g2">
+<figure>{pic("patrol", "巡岛")}<figcaption>(a) 巡岛：找鱼头在远处水面发现鱼影（橙圈，0.79）。</figcaption></figure>
+<figure>{pic("aim", "瞄准")}<figcaption>(b) 抛竿瞄准：绿圈为检测到的瞄准圈，箭头为闭环拖动方向，橙圈为跟踪中的鱼。</figcaption></figure>
+<figure>{pic("line", "红线")}<figcaption>(c) 拉鱼：鱼线变红，红线头触发连点。</figcaption></figure>
+<figure>{pic("dialog", "对话框")}<figcaption>(d) 中断：钓到稀有个体弹出对话框，对话框头识别后单击关闭。</figcaption></figure>
+</div>
+<p class="note"><b>图 3</b>　当前版本实跑录像截图（2026-12-21），叠加了日志中的模型输出。截图中的游戏 UID 已模糊处理。</p>
+
+{h2("io")}
+<h3>截屏</h3>
+<p>使用 DXGI Desktop Duplication 截取游戏窗口客户区（2560×1600）。游戏需为窗口化或无边框窗口；独占全屏无法截取。录制器与 Agent 共用同一套窗口定位代码（<code>recorder/window.py</code>），并开启 DPI 感知，保证截屏坐标与鼠标坐标一致。</p>
+<h3>显卡预处理</h3>
+<p>整帧每步只上传一次显卡，在显卡上完成 5 种裁剪缩放：256×256 全局、256×256 中央裁剪（V-JEPA 2 两路输入）、896×504 高清（高分辨率任务头）、448×336（旧找鱼头与瞄准圈）、224×168（巡岛、俯仰、对话框），以及红线头的细线颜色通道。实现严格复刻 OpenCV 的 INTER_AREA：权重直接从 OpenCV 读出，按相同顺序累加、相同舍入，40 帧 × 6 种缩放逐像素比对 0 差异。预处理从 CPU 约 36 ms 降到显卡约 14 ms，也消除了每步大块数据在内存与显存间的来回拷贝。</p>
+<h3>输出与节拍</h3>
 <ul>
-<li><b>输入只有画面</b>：DXGI 截取游戏窗口，不读内存、不读游戏数据、不用任何接口。</li>
-<li><b>输出只有键鼠</b>：通过 Windows SendInput 发送按键和鼠标相对位移，和真人设备一样。</li>
-<li><b>人类节奏</b>：固定 5 Hz 决策（每 200 ms 一步），不做超人速度的操作。</li>
-<li><b>任务</b>：沿海岸绕岛，发现鱼影后走到岸边，按住左键出瞄准圈，把圈拖到鱼上松手抛竿，咬钩时起竿，鱼线变红时连点，钓上后继续巡岛。</li>
+<li>按键与鼠标通过 SendInput 发送扫描码和相对位移，游戏无法区分它与真实设备。</li>
+<li>主循环按 5 Hz 固定节拍运行：推理快于 200 ms 时等待到下一拍，慢于节拍时立即开始下一步。</li>
+<li>鼠标移动由独立线程平滑分摊到节拍内，避免瞬移；连点由独立线程执行，与主循环解耦。</li>
+<li>游戏失去焦点或按 F8 暂停时，立即松开所有按键和鼠标，并重置状态机。</li>
 </ul>
-<h3>架构</h3>
-<p>每一步：截屏后整帧上传显卡，一次完成 5 种裁剪缩放；DINOv2 每步计算一次特征格，供所有空间类任务头共享；V-JEPA 2 只在拉鱼阶段运行，看最近 16 帧。任务头输出概率、坐标或转向量，由状态机组合成按键与鼠标动作。</p>
-<figure>{ARCH}<figcaption>图 1　系统架构。蓝色为冻结的自监督编码器，绿色为训练的任务头，橙色为控制层。</figcaption></figure>
-<figure><div class="shots">
-<div><img src="{img('patrol')}" alt="巡岛时发现远处鱼影"><figcaption>巡岛：找鱼头在远处水面发现鱼影（橙圈，置信度 0.79）。</figcaption></div>
-<div><img src="{img('aim')}" alt="抛竿瞄准"><figcaption>抛竿瞄准：绿圈为检测到的瞄准圈，箭头为闭环拖动方向，橙圈为跟踪中的鱼。</figcaption></div>
-<div><img src="{img('line')}" alt="红线连点"><figcaption>拉鱼：鱼线变红，红线头触发连点。</figcaption></div>
-<div><img src="{img('dialog')}" alt="对话框"><figcaption>中断：钓到稀有个体弹出对话框，对话框头识别后单击关闭。</figcaption></div>
-</div><figcaption>图 2　当前版本实跑录像（2026-12-21）截图，叠加了日志中的模型输出。</figcaption></figure>
+
+{h2("vfm")}
+<p>两个编码器只负责「看」，权重全程冻结、从不训练。它们都由 Meta 用自监督方法在海量图片或视频上预训练，不需要人工标注。</p>
+{table(["", "DINOv2-small", "V-JEPA 2 ViT-L"], [
+    ("类型", "图像 ViT（ViT-S/14）", "视频 ViT（ViT-L，16 帧）"),
+    ("参数量", "约 2200 万", "约 3 亿"),
+    ("自监督目标", "自蒸馏：同一张图不同裁剪的特征保持一致", "JEPA：由可见部分预测被遮挡部分的特征"),
+    ("擅长", "定位：画面里什么东西在哪", "时序：动作、变化、事件"),
+    ("本项目输入", "896×504 / 448×336 / 224×168 单帧", "256px 全图 + 中央裁剪两路，各 16 帧"),
+    ("输出", "每个 14×14 像素块一个 384 维特征", "时空特征"),
+    ("用于", "11 个空间任务头", "3 个时序任务头（拉鱼阶段）"),
+    ("单次耗时", "13–16 ms", "约 140 ms"),
+])}
+<h3>为什么冻结、为什么只训练小头</h3>
+<ul>
+<li><b>数据少</b>：只有十几小时录像，大部分是同一片海。训练整个编码器容易过拟合，丢掉预训练带来的通用视觉能力（例如对光照、天气的鲁棒性）。</li>
+<li><b>共享计算</b>：冻结后同一帧的特征可以被所有任务头共用，每步只算一次 DINOv2。</li>
+<li><b>迭代快</b>：特征可以离线提取并缓存，一个任务头训练只需几分钟到几十分钟，改标签、改结构、重新训练的成本很低。</li>
+</ul>
+<h3>与其他路线的比较</h3>
+{table(["路线", "优点", "在本任务中的问题"], [
+    ("多模态大模型看截图", "通用、可用自然语言描述任务", "每次推理 1 秒以上，跟不上 200 ms 一次的决策；远处十几个像素的鱼影给不出准确坐标"),
+    ("从零训练 CNN", "推理快", "需要大量人工标注；换天气、换光照容易失效"),
+    ("<b>冻结视觉基础模型 + 小头（本项目）</b>", "通用视觉能力来自预训练，小头只学「这个游戏里什么特征代表什么」", "需要显卡；决策仍依赖手写状态机"),
+])}
 
 {h2("perception")}
-<p>两个编码器只负责「看」，权重全程冻结。<b>DINOv2</b> 用自蒸馏在海量图片上学习，擅长定位画面中的物体；<b>V-JEPA 2</b> 属于 JEPA（联合嵌入预测架构），在视频上学习「由可见部分预测被遮挡部分的特征」，擅长理解动作和时间变化。编码器带来的通用视觉能力，使得每个任务头只需几千帧自动标签就能在白天、黄昏、夜晚、雪夜等不同光照下工作。</p>
+<p>14 个任务头的总览如下，之后逐个介绍关键模块。所有头都是 1–3 层卷积或 MLP，参数量几十 KB 到几 MB，单次推理约 1 ms。</p>
 {model_tbl}
-<p class="note">任务头均为 1–3 层卷积或 MLP，参数量几十 KB 到几 MB，单次推理约 1 ms。</p>
+
+{sub("p-fish")}
+<p><b>任务</b>：在整个画面中找出水里的鱼影，输出位置和置信度。远处的小鱼只有十几个像素，和波浪、海胆、浮漂、界面元素容易混淆；白天、黄昏、夜晚、雪夜的海面颜色和对比度差异很大。</p>
+<p><b>结构</b>：DINOv2 在 896×504 输入上得到 64×36 的特征格，两层 3×3 卷积 + BatchNorm + GELU 输出每格的鱼影 logit，取最高峰为检测结果。</p>
+<p><b>标签：伪标签 + 自训练</b>，没有逐帧人工画框：</p>
+<ol>
+<li>用早期的低分辨率找鱼头在录像上逐帧检测，把相邻帧中位置相近的检测连成轨迹。持续足够长、最高置信度足够高的轨迹视为真鱼，整条轨迹的每一帧都作为正例（包括中间置信度很低、被角色挡住的帧）。</li>
+<li>用训练出的高分辨率头再跑一遍录像，它对角色身边和夜色中的鱼看得更清楚，把两路轨迹合并，得到更完整的标签，再训练下一版。</li>
+<li>v5：对「最高置信度没到 0.8」的 149 条弱轨迹逐条看缩略图核对：107 条是真鱼，整条作为正例（新增 411 个鱼点）；22 条是海胆、螃蟹、界面、浮漂或空水，作为难负例（75 帧）。</li>
+<li>训练时加入光照、色相、天气增强，并用 focal loss 处理正负样本极不平衡。</li>
+</ol>
+<div class="g2">
+<figure>{pic("wx_day", "白天")}<figcaption>(a) 白天</figcaption></figure>
+<figure>{pic("wx_dusk", "黄昏")}<figcaption>(b) 黄昏</figcaption></figure>
+<figure>{pic("fish_v2", "雪夜 v2")}<figcaption>(c) 雪夜，v2：白圈处一条鱼，置信度只有 0.28，不够确认。</figcaption></figure>
+<figure>{pic("fish_v4", "雪夜 v4")}<figcaption>(d) 雪夜，v4：同一条鱼 0.66，直接锁定。</figcaption></figure>
+</div>
+<p class="note"><b>图 4</b>　同一片海在不同天气下差异很大；雪夜鱼影与深蓝海水对比度最低，是最难的情况。</p>
+{fig(fish_exam(), "找鱼考卷：4 类天气共 48 条鱼的人工考卷，阈值 0.45 下的命中数，三个版本均无误报。v1 → v2 改为两路轨迹合并的标签，补上角色身边的鱼；v2 → v4 加入雪夜手动钓鱼录像并加光照/天气增强。雪夜考卷与训练录像同一晚录制，雪夜成绩偏乐观。", 5)}
+
+{sub("p-aim")}
+<p><b>任务</b>：按住左键后画面出现白色瞄准圈，Agent 要把圈拖到鱼身上再松手。鱼在游动，圈和鱼都要逐帧定位，形成闭环。</p>
+<ul>
+<li><b>瞄准圈头</b>：DINOv2 448×336 特征格上的热力图，训练数据为瞄准圈标注帧和 366 张负样本。</li>
+<li><b>闭环拖动</b>：每步计算鱼与圈的偏差，按比例换算成鼠标位移（水平增益 2400、垂直 2300，单步上限 650 / 500 像素），圈与鱼距离 ≤ 0.05 且连续 2 步时松手。</li>
+<li><b>跟鱼</b>：在上一次目标位置 0.30 范围内找鱼，用 85% 新位置 + 15% 旧位置平滑；附近找不到时全图重新找。</li>
+</ul>
+<div class="callout"><b>改进：跟鱼换成高分辨率找鱼头。</b>原来瞄准阶段一直用低分辨率旧找鱼头跟鱼，小鱼一动就跟丢，圈停在鱼原来的位置。用 2.5 小时录像中 489 帧瞄准画面离线对比：旧头在目标附近找到鱼的比例 41%，高分辨率头 95%。为防止它在瞄准圈上闪一帧误报导致空抛，要求连续 2 帧在 0.08 范围内看到才算数。</div>
+{fig(pic("cast_zoom", "瞄准阶段跟鱼对比"), "旧找鱼头看不到、高分辨率头看得到的情况（局部放大）。绿圈 = 瞄准圈，红圈 = 高分辨率头的检测，黄点 = 当时跟踪的目标。高分辨率头盯住的是浮漂旁边的小鱼影；瞄准圈离鱼很远时，它在圈上误报 ≥ 0.4 的比例只有 2%。", 6)}
+
+{sub("p-patrol")}
+<p><b>任务</b>：沿海岸逆时针绕岛，视野里要能看到前方地形和海面；遇到码头、悬崖、海角要能绕开，走偏到内陆要能转回来。</p>
+<p><b>结构</b>：DINOv2 224×168（顶部 9%、底部 12% 的界面区域置零），一个小网络输出水平转向 dx 和前进概率；俯仰头结构相同，只输出垂直视角 dy。</p>
+<p><b>数据</b>：人类沿岸行走的录像，鼠标位移即标签。针对实跑中出错的地方补录纠正示范：绕码头 3 段、从码头上下来 3 段、悬崖与海角转身、方向跑偏后转身、调整俯仰角。</p>
+<p><b>前瞻标签</b>：人类转弯前常先按住前进键走一小段，这些「已在走、尚未转」的帧如果用当前鼠标作标签，模型会学成「这里不用转」。改为用未来 1.6 秒（8 步）鼠标位移的均值作标签，表达「接下来该往哪转」。</p>
+{patrol_tbl}
+<p class="note">表中数值为各考卷片段上的平均水平转向（像素/步，负 = 左转）。沿海岸逆时针时，海角、直线海岸、普通海岸应左转；走到内陆时应右转回海（正值）。v12 另在实跑走向内陆的那一刻把错误右转从 +64 降到 +4，留出段符号一致率从 0.88 升到 1.00。</p>
+<p><b>俯仰独立成头</b>：最初让巡岛头兼管俯仰，结果内陆回海能力下降（+30 → +5）。拆成独立的 pitch_head 后两者互不干扰：视角过平时应往下压，旧方法 +18，新头 +66；过陡时应抬起，旧 −8，新 −42；角度正常时两者都接近 0。</p>
+
+{sub("p-rod")}
+<p><b>咬钩头</b>：高分辨率 DINOv2 特征上的二分类，正例取人类起竿前 3 步。它看的是咬钩提示（黄色音符、按钮变黄），不会被鱼轻碰浮漂骗。</p>
+<p><b>竿状态头</b>：4 分类（收回 / 瞄准 / 等待 / 拉鱼），标签由人类按键节奏自动生成（按住左键 = 瞄准，松开后无操作 = 等待，起竿后 = 拉鱼）。它决定该继续等、该拉，还是竿已收回、应回到巡岛。</p>
+<div class="g2">
+<figure>{pic("night_wait", "夜间等咬钩")}<figcaption>夜里浮漂在水里，旧的 V-JEPA 竿状态常判成「已收回」，3 秒就放弃，真咬钩时没人起竿。</figcaption></figure>
+<div>{table(["夜间 36 步「等待」", "旧", "新 rod_head"], [("判对「等待」", "29", "<b>35</b>"), ("误判「已收回」", "2", "0"), ("误判「拉鱼」", "4", "1")], num=(1, 2))}
+<p class="note">白天 4 局不变差：浮漂在水里却判收回 49 / 1179 步（旧 61），拉鱼漏判 54 / 603 步（旧 56）。</p></div>
+</div>
+
+{sub("p-line")}
+<p><b>任务</b>：拉鱼时鱼线变红表示快断，必须连点；白线、黄线时长按收线。标签来自人类拉鱼时是否在连点。</p>
+<p><b>问题与根因</b>：雪天一局里远处一像素宽的细红线只让模型给出 0.40 左右，晚了两步才连点，鱼跑了。只加雪天数据重训没有用。分析后发现，DINOv2 预训练时专门学过忽略颜色变化（颜色增强），对「细线是红是白」天然不敏感。</p>
+<p><b>解决</b>：给红线头加一路细线颜色输入：只保留细长结构的颜色（头发这类大块粉色被滤掉），作为 2 个额外通道与 DINOv2 特征拼接。</p>
+<div class="g2">
+<figure>{pic("line_raw_208", "原画面")}<figcaption>(a) 原画面：红线很细，又和深蓝海水挨着。</figcaption></figure>
+<figure>{pic("line_cue_208", "颜色通道")}<figcaption>(b) 颜色通道：只留细线，大块粉色被滤掉。</figcaption></figure>
+</div>
+<p>失败那一段红线出现后 4 步的连点概率：旧模型 0.41 / 0.40 / 0.44 / 0.41，颜色版 0.81 / 0.77 / 0.82 / 0.84（≥ 0.5 开始连点）。验证段 81 步红线中两版都认出 77 步；颜色版在红线出现当步就连点的比例为 13 次中 12 次。之后的 col13 又加入了大鱼把视角拉成水平时的红线样本。</p>
+
+{sub("p-count")}
+<p><b>钓上计数</b>：钓上时画面左侧必然弹出「图标 + 鱼名」，图标底色随稀有度变化。从三局实跑录像中按「白字像素持续 4–6 步」取候选，逐个看缩略图核对（人物白衬衫、鱼线造成的误报持续时间不同，被排除并作为难负例），得到 70 个弹窗样本训练二分类头。计数只认弹窗，不再依赖 V-JEPA 的钓上判定。</p>
+<p><b>没体力</b>：体力不足时使用工具会弹出提示条。提示条位置固定，自动标注后训练二分类头，看到就按 Z 吃食物。</p>
+
+{sub("p-dialog")}
+<p><b>任务</b>：钓到新鱼种、稀有个体时会弹出米色对话框，必须单击才能继续。一次夜间运行在前 2.5 小时钓上 235 条后，被新鱼对话框挡住 5.5 小时。仅靠画面差分无法判断：真正卡在悬崖时画面差分也很小。</p>
+<p><b>合成数据</b>：真实对话框很少见，等不来足够的样本。从一张截图中按米色像素分割出对话框，随机缩放（0.85–1.15）、水平偏移（±6%）、垂直位置（70%–78%）、亮度（0.85–1.1）后贴到 2913 张真实游戏画面上作为正例，原画面作为负例。</p>
+{fig(pic("dialog_synth", "合成的对话框训练样本"), "合成的对话框训练样本：同一个对话框以不同大小、位置、亮度贴到不同场景上。", 7)}
+<p><b>结果</b>：真实对话框帧 0.97–1.00，没有对话框的帧 ≤ 0.06；3598 帧无对话框画面中误报 0（最大 0.03）。之后实跑中出现的另一种对话框（稀有个体，框更宽、文字不同）也全程识别为 1.00，说明模型学到的是对话框本身，而不是那一张截图。</p>
+
+{sub("p-reel")}
+<p>拉鱼阶段运行 V-JEPA 2，看最近 16 帧的全图和中央裁剪两路视频。拉鱼策略用行为克隆模仿人类钓鱼录像中的按键（长按 / 松开），再与红线头的连点判断合成最终动作。V-JEPA 2 擅长时序，正好用来判断鱼线张力和鱼的挣扎节奏；它只在拉鱼时运行，不占用其他阶段的节拍。</p>
 
 {h2("control")}
-<p>决策采用显式状态机，每个状态只使用与之相关的任务头。所有状态都可以被中断处理打断。</p>
-<figure>{FSM}<figcaption>图 3　控制状态机。虚线为放弃路径。</figcaption></figure>
+{fig(FSM, "控制状态机。实线为正常流程，虚线为放弃路径；底部为可在任意状态触发的中断。", 8)}
+<h3>各状态</h3>
 <ul>
-<li><b>巡岛</b>：巡岛头输出转向与前进，俯仰头保持视角；卡住检测（画面差分与 DINO 特征相似度连续 10 步不变）触发脱困。</li>
-<li><b>贴岸对准</b>：朝目标鱼转向并前进到水边；鱼进入抛竿射程（画面纵坐标 ≥ 0.31，这是游戏本身的最远抛竿距离）后进入瞄准。</li>
-<li><b>抛竿瞄准</b>：按住左键，瞄准圈头定位圈，找鱼头跟踪游动的鱼，闭环拖动鼠标；高分辨率找鱼头需连续两帧确认，避免一帧误报导致空抛。</li>
-<li><b>等咬钩 / 拉鱼</b>：咬钩头触发起竿；红线头决定连点还是长按；钓上由鱼名弹窗头计数；11 秒无咬钩自动收竿。</li>
+<li><b>巡岛</b>：巡岛头输出转向与前进，俯仰头保持视角。每步检查找鱼头的最高峰，超过阈值且在短时间窗口内稳定出现才确认为鱼，避免一帧误报。刚钓完或刚放弃的位置附近有冷却，不会反复锁定同一处。</li>
+<li><b>贴岸对准</b>：朝目标鱼转向并前进到水边。鱼进入抛竿射程（y ≥ 0.31）、水平误差足够小、且已到水边或走够步数后，进入瞄准。鱼稍远时沿岸横移最多 4 秒找更近的位置，仍够不着则放弃。</li>
+<li><b>抛竿瞄准</b>：按住左键出瞄准圈，闭环拖动；瞄准圈迟迟不出现说明离岸太远，往前贴近重试；超时且未压中鱼则收竿。</li>
+<li><b>等咬钩 / 拉鱼</b>：咬钩头触发起竿；拉鱼时由拉鱼策略、红线头、竿状态头共同决定按键；钓上由鱼名弹窗计数；11 秒无咬钩自动收竿；钓完后先左转回到与海岸平行的方向，并把被拉高的视角压回海平线。</li>
 </ul>
+<h3>中断与安全</h3>
+<ul>
+<li><b>对话框</b>：每 3 步检测一次，连续 2 次命中则停止所有按键，把光标移到窗口内对话框位置再单击，然后重置卡住计数。</li>
+<li><b>没体力</b>：按 Z 吃食物，冷却 25 步。</li>
+<li><b>卡住</b>：画面差分 &lt; 9.5 或 DINO 特征相似度 ≥ 0.80 连续 10 步，判断为卡住，执行后退 + 转向脱困。</li>
+<li><b>失焦 / 暂停</b>：游戏不在前台或按 F8 时立即松开所有按键并重置状态。</li>
+</ul>
+<h3>关键参数</h3>
+{param_tbl}
 
 {h2("data")}
-<h3>数据</h3>
-<p>共 84 段录像、约 15 小时，每段同时记录视频（2560×1600，30 fps，NVENC）、每帧时间戳和每个键鼠事件（Raw Input）。来源包括：人类手动钓鱼与巡岛示范、针对失败场景录制的纠正示范（绕码头、从码头下来、悬崖转身、视角俯仰），以及 Agent 自己运行时的录像。</p>
-<h3>标签生成</h3>
-<ul>
-<li><b>从操作反推</b>：人类起竿前 3 步 = 咬钩正例；拉鱼时是否连点 = 红线标签；按键节奏 = 竿状态。</li>
-<li><b>前瞻标签</b>：巡岛转向取未来 1.6 秒鼠标位移的均值，而不是当前帧，消除了「已按前进、尚未转弯」的示范前导帧带来的偏差。</li>
-<li><b>伪标签与自训练</b>：找鱼头用旧模型的高置信轨迹作标签，再用新模型的热力图扩充；对弱轨迹逐条人工核对，确认真鱼与难负例。</li>
-<li><b>合成数据</b>：对话框头把截取的对话框贴到 2913 张真实游戏画面上（随机缩放、位移、亮度），无需等待真实对话框出现。</li>
-<li><b>纠正示范（DAgger 思路）</b>：Agent 实跑出错的位置，由人类录一段正确操作补进训练集。</li>
-</ul>
+<h3>录像格式</h3>
+<p>录制器每段输出 4 个文件：<code>video.mp4</code>（2560×1600，30 fps，NVENC 硬件编码）、<code>frames.csv</code>（每帧的真实时间戳、窗口是否在前台、光标位置）、<code>input.jsonl</code>（每个键鼠事件，Raw Input 采集，纳秒时间戳）、<code>meta.json</code>（窗口、分辨率、编码等）。Raw Input 也能收到 SendInput 注入的事件，所以 Agent 运行时同步录制，就能得到「Agent 示范」。F10 可在录制中打标记，用于事后定位问题。</p>
+<h3>数据规模</h3>
+{rec_tbl}
+<p class="note">共 84 段、约 15 小时。训练时按 5 Hz 对齐，编码器特征离线提取后缓存。</p>
+<h3>标签方法</h3>
+{fig(LABELS, "标签生成流程。绝大多数标签由程序自动生成，人只核对可疑样本；实跑录像回流为新的训练数据。", 9)}
+{table(["方法", "做法", "用于"], [
+    ("从操作反推", "人类起竿前 3 步 = 咬钩；拉鱼时是否连点 = 红线；按键节奏 = 竿状态；鼠标位移 = 转向", "咬钩、红线、竿状态、巡岛、俯仰、拉鱼策略"),
+    ("前瞻标签", "转向标签取未来 1.6 秒鼠标位移均值，去掉示范前导帧的偏差", "巡岛"),
+    ("伪标签 + 自训练", "旧模型的高置信轨迹作标签，新模型再扩充；弱轨迹人工核对", "找鱼"),
+    ("合成数据", "截取的对话框随机贴到真实画面上", "对话框"),
+    ("候选 + 人工核对", "规则找候选（如白字像素持续 4–6 步），逐个看缩略图确认", "钓上计数、找鱼难负例"),
+    ("纠正示范", "Agent 实跑出错处，由人类录一段正确操作补进训练集（DAgger 思路）", "巡岛（码头、悬崖、内陆）"),
+])}
 <h3>评估方法</h3>
-<p>每次改动先做离线检查：留出录像段上的符号一致率、固定「考卷」片段（如直线海岸、内陆回海、海角卡住）上的平均输出，再实跑验证。实跑指标以日志与录像对齐后的结果为准，主要看<b>每 10 分钟钓上条数</b>（不含暂停）与钓上率。</p>
+<ul>
+<li><b>离线考卷</b>：针对每类问题从录像中截取固定片段，如找鱼的 4 类天气 48 条鱼、巡岛的海角 / 直线海岸 / 内陆 / 普通海岸、俯仰的过平 / 过陡、红线的失败段。每次改动先过考卷。</li>
+<li><b>留出段</b>：训练时留出整段录像，检查符号一致率等指标，避免同段帧泄漏。</li>
+<li><b>实跑对照</b>：考卷通过后实跑，日志与录像按鼠标按下事件对齐，逐竿核对。主要指标为每 10 分钟钓上条数（不含暂停）和钓上率。</li>
+<li><b>回退原则</b>：实跑变差就回退。所有改动都保留备份，并记录在 <code>docs/HANDOFF.md</code>。</li>
+</ul>
 
 {h2("results")}
 {runs_tbl}
-<figure>{bar_chart()}<figcaption>图 4　各局每 10 分钟钓上条数。蓝色为当前版本；浅灰为已回退的实验。数据来自 <code>logs/autofish_*.jsonl</code>，只计有效运行时间。</figcaption></figure>
-<figure>{share_chart()}<figcaption>图 5　各模式时间占比。真正产出鱼的是「等咬钩 / 拉鱼」；当前版本把它提高到 45%，「原地等鱼」实验把时间耗在对准上（59%）。</figcaption></figure>
+{fig(bar_chart(), "各局每 10 分钟钓上条数。蓝色为当前版本，浅灰为已回退的实验。只计有效运行时间（不含暂停和被挡住的时段）。", 10)}
+{fig(share_chart(), "各模式时间占比。真正产出鱼的是「等咬钩 / 拉鱼」：当前版本把它提高到 45%；「原地等鱼」实验把时间耗在贴岸对准上（59%）。", 11)}
+{fig(histogram(D["bite_hist"], 0, 0.5, "从松手抛竿到咬钩的时间（秒）", "咬钩时间分布", ref=11, reflab="11 s 无咬钩超时", unit=" s"),
+     f"从松手抛竿到咬钩的时间分布（4 局共 {D['bite_n']} 次咬钩）。中位数 {bp[0]} 秒，90% 在 {bp[1]} 秒内，99% 在 {bp[2]} 秒内，因此 11 秒无咬钩即收竿几乎不会错过真咬钩。", 12)}
+<h3>结果解读</h3>
+<ul>
+<li><b>效率</b>：当前版本每 10 分钟 19.8 条，是 12-20 下午版本（12.2）的 1.6 倍。主要来自瞄准阶段跟鱼换成高分辨率头：移动的小鱼不再跟丢，抛偏和取消减少，「等咬钩 / 拉鱼」的时间占比从 28% 升到 45%。</li>
+<li><b>稳定性</b>：4.4 小时连续运行 439 竿钓上 404 条（92%），说明巡岛、卡住检测和异常处理可以长时间无人值守。</li>
+<li><b>样本量</b>：当前版本只有 32 分钟有效时长，需要更长的运行来确认。</li>
+</ul>
 
 {h2("ablation")}
 {abl_tbl}
-<p class="note">巡岛转向数值为考卷片段上的平均鼠标水平位移（像素/步，负值 = 左转，沿海岸逆时针时应左转或接近 0）。</p>
+<p class="note">每一行都是单独一次改动的前后对比；「回退」表示实跑变差后已撤销。</p>
 
 {h2("perf")}
-<ul>
-<li>步间隔中位数 200 ms，90% 分位 222 ms，99% 分位 245 ms（当前版本 32 分钟日志）。各模式中位数均为 200–203 ms。</li>
-<li>预处理全部在显卡上完成，每步约 14 ms（CPU 版约 36 ms），与 OpenCV 逐像素一致。</li>
-<li>高分辨率 DINOv2（896×504）约 15 ms；V-JEPA 2 双流约 140 ms，只在拉鱼阶段运行；任务头各约 1 ms。</li>
-</ul>
+{fig(histogram(D["step_hist"], 150, 5, "相邻两步的时间间隔（毫秒）", "步间隔分布", ref=200, reflab="200 ms 节拍", unit=" ms"),
+     f"当前版本 32 分钟实跑的步间隔分布（{D['step_n']} 步）。中位数 200 ms，90% 分位 222 ms，99% 分位 245 ms；各状态的中位数均为 200–203 ms。", 13)}
+{fig(infer, "RTX 3090 上的单次推理耗时（GPU 同步计时，30 次平均）。V-JEPA 2 最重，只在拉鱼阶段运行；DINOv2 每步只算需要的分辨率；任务头各约 1 ms。", 14)}
 
-{h2("lessons")}
-<ul>
-<li><b>「原地等远处的鱼」</b>：统计显示放弃后再回来常能钓上，于是改为站在岸边等 15 秒。实跑每 10 分钟从 12.2 降到 8.6：114 次等待里只有 14 次鱼游近。之前能钓上，靠的是走动换了位置，不是鱼自己游近。已回退。</li>
-<li><b>盲抛保护</b>：要求瞄准圈压中鱼才放竿，结果鱼一开始就藏在圈下时永远不满足，形成抛竿 / 取消死循环。已回退。</li>
-<li><b>巡岛与俯仰合并成一个头</b>：内陆回海能力下降（+30 → +5），拆成两个独立的头后恢复。</li>
-<li><b>对话框点到窗口外</b>：对话框会放出鼠标光标，之前转镜头的鼠标位移把它推到屏幕边缘，单击落在窗口外导致失焦。改为先把光标放到窗口内对话框上再点。</li>
-<li><b>经验</b>：用数据和模型解决问题，不靠调阈值；先找根因再加数据；改动必须实跑对照，变差就回退。</li>
-</ul>
+{h2("failures")}
+<p>以下是开发过程中失败或出过问题的尝试。如实记录，是因为它们比成功的改动更能说明系统的边界。</p>
+<h3>案例 1：原地等远处的鱼（实跑变慢 30%，已回退）</h3>
+<p><b>现象</b>：12-20 下午那局有 21% 的时间（31 分钟）耗在「走到岸边 → 鱼太远放弃 → 走开 → 又回来对准」。<b>当时的推断</b>：4 局统计中放弃后又回来、最终钓上有 243 次，一半在 4 秒内，于是判断「鱼会自己游近」，改为站在岸边最多等 15 秒。<b>结果</b>：每 10 分钟从 12.2 降到 8.6；114 次等待里只有 14 次鱼真的游近，99 次等满 15 秒。<b>教训</b>：之前能钓上，是因为放弃后沿岸走动换了位置，而不是鱼游近；离线统计的相关不等于因果，必须实跑验证。之后改为沿岸横移靠近（顺着地形去够鱼）。</p>
+<h3>案例 2：盲抛保护导致死循环（已回退）</h3>
+<p>为减少「抛竿时看不到鱼」的空抛，要求瞄准圈压中鱼才放竿。结果鱼一开始就藏在圈下时条件永远不满足，出现抛竿 / 取消反复 5 次的死循环。统计后发现看不到鱼时抛竿的钓上率仍有 83%（看得到时 91%），真正空等 10 秒以上的只占约 6%，且已有 11 秒超时兜底，于是撤销。</p>
+<h3>案例 3：对话框点到窗口外（停住 10.7 分钟，已修复）</h3>
+<p>对话框识别正确（1.00），但单击落在屏幕坐标 (181, 0)，即游戏窗口外，游戏失焦，Agent 按设计暂停。原因：对话框弹出时游戏释放鼠标光标，而之前转镜头的鼠标位移已把光标推到屏幕边缘。录像 <code>frames.csv</code> 中「前台」一列在 891.7 秒变为 0，1535.6 秒用户点回窗口后恢复。修复：单击前先把光标移到窗口内对话框位置，并确认游戏仍在前台。</p>
+<h3>案例 4：一帧误报导致空抛（已修复）</h3>
+<p>高分辨率找鱼头在瞄准圈上闪了一帧 0.42，程序判断圈已压中鱼，立即松手。同时，最初锁定的「鱼」其实是对话框关闭后仍在水里的上一根浮漂。修复：高分辨率检测必须连续 2 帧在 0.08 范围内出现才算数；真鱼几乎每帧都看得到，只多等约 0.2 秒。</p>
+<h3>案例 5：巡岛与俯仰合并（能力互相干扰，已拆分）</h3>
+<p>让一个头同时输出转向与俯仰并加入俯仰示范后，内陆回海的转向从 +30 降到 +5。拆成两个独立的头后各自恢复，且不增加推理耗时（共用同一份 DINOv2 特征）。</p>
+<h3>案例 6：训练方差</h3>
+<p>同一配方重复训练，内陆回海指标可能是 +41 也可能是 +14。因此每次改动都训练多次、在考卷上挑选，并以实跑结果为最终依据。</p>
 
 {h2("limits")}
 <ul>
-<li><b>对 JEPA 的利用停留在感知层</b>：使用了 JEPA 预训练得到的编码器，但没有使用 JEPA 的预测器（世界模型）。决策是手写状态机，而不是在特征空间里预测与规划。</li>
-<li><b>场景单一</b>：训练数据几乎全部来自海边钓鱼，换成其他玩法（如抓虫、采集）需要新的示范与任务头。</li>
-<li><b>仍需人工的部分</b>：新的弹窗类型需要截图加入训练；背包满、长时间无产出等情况尚无自动处理。</li>
-<li><b>评估依赖实跑</b>：离线考卷只能覆盖已知场景，最终效果仍需在游戏中验证。</li>
+<li><b>对 JEPA 的利用停留在感知层</b>：使用了 JEPA 预训练得到的编码器，但没有使用 JEPA 的预测器（世界模型）；决策是手写状态机，而不是在特征空间里预测与规划。DINOv2 属于自蒸馏方法，严格说不属于 JEPA。</li>
+<li><b>场景单一</b>：数据几乎全部来自海边钓鱼。换成抓虫、采集等玩法，编码器可以直接复用，但需要新的示范与任务头。</li>
+<li><b>仍需人工的部分</b>：新类型的弹窗需要截图加入训练；背包满、长时间无产出等情况尚无自动处理。</li>
+<li><b>评估依赖实跑</b>：离线考卷只覆盖已知场景，最终效果仍需在游戏中验证，每次验证需要人工开一局。</li>
+<li><b>可能的方向</b>：利用已有的「画面 + 键鼠」录像训练动作条件的预测器（世界模型），用于离线试验改动、检测「操作后画面没按预期变化」的各类异常，以及短时规划。</li>
 </ul>
 
 {h2("repro")}
 <pre>agent/auto_fish.py      5 Hz 主循环与状态机
 agent/vision_nav.py     DINOv2 封装、找鱼 / 瞄准圈 / 巡岛头与训练
-agent/fish_hr.py        高分辨率找鱼头（伪标签、自训练）
+agent/fish_hr.py        高分辨率找鱼头（伪标签、自训练、增强）
 agent/train_line.py     红线 / 竿状态 / 咬钩 / 计数 / 体力等高分辨率头
-agent/dialog_head.py    对话框头与合成数据
+agent/dialog_head.py    对话框头与合成数据；agent/train_dialog.py 训练
+agent/encoder.py        V-JEPA 2 封装；agent/policy.py 拉鱼策略
 agent/gpu_prep.py       显卡预处理（与 OpenCV 逐像素一致）
+agent/sendinput.py      SendInput 键鼠输出
 recorder/               录制器：DXGI 截屏 + Raw Input 键鼠
-tools/panel/            本地控制面板（启动、状态、统计）</pre>
-<p>模型权重、录像和日志不在仓库中。环境与完整命令见 <code>docs/HANDOFF.md</code>，操作步骤见 <code>docs/操作流程.md</code>。</p>
+dataset/                录像 → 5 Hz 训练样本
+tools/panel/            本地控制面板（启动、加载进度、统计）</pre>
+<p>运行：双击 <code>start_panel.bat</code> 打开控制面板，或 <code>python -m agent.auto_fish --window "星布谷地"</code>。模型权重、录像、日志不在仓库中。环境与完整命令见 <code>docs/HANDOFF.md</code>，操作步骤见 <code>docs/操作流程.md</code>。本报告由 <code>docs/tech_report/build.py</code> 生成。</p>
+
+{h2("appendix")}
+<h3>A. 术语</h3>
+{table(["术语", "含义"], [
+    ("视觉基础模型（VFM）", "在海量数据上预训练、可迁移到多种下游任务的视觉模型，如 DINOv2、V-JEPA 2"),
+    ("自监督学习", "不依赖人工标注，从数据本身构造训练目标（如预测被遮挡部分）"),
+    ("JEPA", "联合嵌入预测架构：在特征空间而非像素空间预测被遮挡或未来的内容"),
+    ("冻结（frozen）", "预训练模型的权重在本项目中不更新"),
+    ("任务头（head）", "接在编码器特征后的小网络，负责一个具体判断"),
+    ("伪标签", "由模型自动生成、未经逐个人工标注的标签"),
+    ("行为克隆", "直接模仿人类示范中的动作来训练策略"),
+    ("DAgger / 纠正示范", "让 Agent 自己运行，在它出错的状态下补充人类的正确操作"),
+    ("每 10 分钟钓上", "钓上条数 ÷ 有效运行时间 × 10 分钟；有效时间不含暂停和被挡住的时段"),
+])}
+<h3>B. 数据来源</h3>
+<p>实跑统计：<code>logs/autofish_*.jsonl</code>（每步一行，含状态、各模型输出、按键、累计抛竿与钓上）。录像：<code>data/recordings/</code>。离线考卷与评估脚本的结果、每次改动的记录见 <code>docs/HANDOFF.md</code>。</p>
 """
 
 page = f"""<!DOCTYPE html>
 <html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>VFM Game Agent 技术报告</title><style>{CSS}</style></head>
-<body><div class="wrap">{BODY}</div></body></html>"""
+<body><div class="layout"><aside>{aside}</aside><main>{BODY}</main></div></body></html>"""
 
 with open(os.path.join(HERE, "index.html"), "w", encoding="utf-8") as f:
     f.write(page)
