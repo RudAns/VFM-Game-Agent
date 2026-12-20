@@ -317,6 +317,103 @@ def counts_chart():
     return "".join(o)
 
 
+def aim_charts(hl=2):
+    A = D["aim_casts"]
+    # left: distance to fish vs time for every cast
+    w, h, left, right, top, bot = 440, 280, 46, 14, 14, 40
+    tmax, dmax = 2.0, 0.32
+    X = lambda t: left + (w - left - right) * min(t, tmax) / tmax
+    Y = lambda d: top + (h - top - bot) * (1 - min(d, dmax) / dmax)
+    o = [f'<svg viewBox="0 0 {w} {h}" role="img" aria-label="瞄准闭环：圈到鱼的距离" class="chart">']
+    for v in (0, 0.1, 0.2, 0.3):
+        o.append(f'<line x1="{left}" y1="{Y(v):.1f}" x2="{w-right}" y2="{Y(v):.1f}" class="grid"/><text x="{left-6}" y="{Y(v)+4:.1f}" class="tick" text-anchor="end">{v:g}</text>')
+    for t in (0, 0.5, 1, 1.5, 2):
+        o.append(f'<text x="{X(t):.1f}" y="{h-bot+16}" class="tick" text-anchor="middle">{t:g}</text>')
+    o.append(f'<line x1="{left}" y1="{Y(0.05):.1f}" x2="{w-right}" y2="{Y(0.05):.1f}" class="refl"/><text x="{w-right-4}" y="{Y(0.05)-6:.1f}" class="tick" text-anchor="end">松手距离 0.05</text>')
+    for i, p in enumerate(A):
+        if i == hl:
+            continue
+        pts = " ".join(f"{X(q[0]):.1f},{Y(((q[1]-q[3])**2+(q[2]-q[4])**2)**0.5):.1f}" for q in p)
+        o.append(f'<polyline points="{pts}" class="thin"/>')
+    p = A[hl]
+    pts = [(X(q[0]), Y(((q[1]-q[3])**2+(q[2]-q[4])**2)**0.5)) for q in p]
+    o.append(f'<polyline points="{" ".join(f"{a:.1f},{b:.1f}" for a, b in pts)}" class="l1"/>' + "".join(f'<circle cx="{a:.1f}" cy="{b:.1f}" r="4" class="dot1"/>' for a, b in pts))
+    o.append(f'<text x="{(left+w-right)/2:.1f}" y="{h-6}" class="tick" text-anchor="middle">按下左键后的时间（秒）</text>')
+    o.append('</svg>')
+    left_svg = "".join(o)
+    # right: screen-space paths of the highlighted cast
+    W2, H2 = 440, 280; px0, py0, pw, ph = 10, 10, 420, 262
+    xs = [q[1] for q in p] + [q[3] for q in p]; ys = [q[2] for q in p] + [q[4] for q in p]
+    cx, cy = (min(xs) + max(xs)) / 2, (min(ys) + max(ys)) / 2
+    span = max(max(xs) - min(xs), (max(ys) - min(ys)) * 1.6) * 1.15
+    SX = lambda x: px0 + pw / 2 + (x - cx) / span * pw
+    SY = lambda y: py0 + ph / 2 + (y - cy) / span * pw / 1.6
+    o = [f'<svg viewBox="0 0 {W2} {H2}" role="img" aria-label="瞄准圈与鱼的屏幕轨迹" class="chart">']
+    a = [(SX(q[1]), SY(q[2])) for q in p]; f = [(SX(q[3]), SY(q[4])) for q in p]
+    for (x1, y1), (x2, y2) in zip(a, f):
+        o.append(f'<line x1="{x1:.1f}" y1="{y1:.1f}" x2="{x2:.1f}" y2="{y2:.1f}" class="grid"/>')
+    o.append(f'<polyline points="{" ".join(f"{x:.1f},{y:.1f}" for x, y in f)}" class="l2"/>' + "".join(f'<circle cx="{x:.1f}" cy="{y:.1f}" r="4" class="dot2"/>' for x, y in f))
+    o.append(f'<polyline points="{" ".join(f"{x:.1f},{y:.1f}" for x, y in a)}" class="l3"/>' + "".join(f'<circle cx="{x:.1f}" cy="{y:.1f}" r="5" class="ring3"/>' for x, y in a))
+    o.append(f'<text x="{a[0][0]:.1f}" y="{a[0][1]+22:.1f}" class="dlab" text-anchor="middle">圈出现</text>')
+    o.append(f'<text x="{f[0][0]:.1f}" y="{f[0][1]-12:.1f}" class="dlab" text-anchor="middle">鱼</text>')
+    o.append(f'<text x="{a[-1][0]-4:.1f}" y="{a[-1][1]+26:.1f}" class="dlab" text-anchor="middle">松手</text></svg>')
+    legend = '<div class="legend"><span><i class="ln l1"></i>示例这一竿</span><span><i class="ln grey"></i>其余 ' + str(len(A) - 1) + ' 竿</span><span><i class="ln l3"></i>瞄准圈轨迹</span><span><i class="ln l2"></i>鱼的轨迹</span></div>'
+    return legend + f'<div class="g2">{left_svg}{"".join(o)}</div>'
+
+
+def focus_chart():
+    F = D["focus"]; n = len(F["focused"]); t0 = F["t0"]
+    w, left, right = 760, 120, 16
+    X = lambda s: left + (w - left - right) * (s - t0) / n
+    h = 8 + 2 * 32 + 50
+    o = [f'<svg viewBox="0 0 {w} {h}" role="img" aria-label="对话框导致失焦的时间线" class="chart">']
+    for r, (lab, k, on, off) in enumerate((("游戏在前台", "focused", "s3", "pos"), ("Agent 在运行", "active", "s1", "ign"))):
+        y = 8 + r * 32
+        o.append(f'<text x="{left-10}" y="{y+17}" class="lab" text-anchor="end">{lab}</text>')
+        v = F[k]; i = 0
+        while i < n:
+            j = i
+            while j < n and v[j] == v[i]:
+                j += 1
+            o.append(f'<rect x="{X(t0+i):.1f}" y="{y+4}" width="{X(t0+j)-X(t0+i):.1f}" height="18" class="{on if v[i] else off}"><title>{lab}：{"是" if v[i] else "否"} {t0+i}–{t0+j} s</title></rect>')
+            i = j
+    for e in F["dialog"]:
+        o.append(f'<line x1="{X(e):.1f}" y1="4" x2="{X(e):.1f}" y2="{8+64+4}" class="refl"/>')
+    e0, e1 = F["dialog"][0], F["dialog"][-1]
+    o.append(f'<text x="{X(e0)+6:.1f}" y="{8+64+20}" class="tick">{e0:.0f} s 识别到对话框 → 单击落在窗口外</text>')
+    o.append(f'<text x="{X(e1)-6:.1f}" y="{8+64+20}" class="tick" text-anchor="end">{e1:.0f} s 用户点回窗口</text>')
+    for s in range(t0, t0 + n + 1, 100):
+        o.append(f'<text x="{X(s):.1f}" y="{h-6}" class="tick" text-anchor="middle">{s}</text>')
+    o.append("</svg>")
+    return "".join(o)
+
+
+def ablation_cards():
+    cards = [
+        ("瞄准阶段跟鱼", "跟住鱼的比例", 41, 95, "%", "低分辨率头 → 高分辨率头", True),
+        ("红线连点", "失败段连点概率", 0.42, 0.81, "", "+ 细线颜色通道", True),
+        ("夜间竿状态", "36 步「等待」判对", 29, 35, "", "V-JEPA → 高分辨率 rod_head", True),
+        ("俯仰：视角过平", "应往下压（越大越好）", 18, 66, "", "合并 → 独立 pitch_head", True),
+        ("巡岛：走向内陆", "错误右转（越小越好）", 64, 4, "", "v11 → v12 转身示范", True),
+        ("远处的鱼", "每 10 分钟钓上", 12.2, 8.6, "", "放弃 → 原地等 15 s（已回退）", False),
+    ]
+    out = []
+    for t, m, a, b, u, how, ok in cards:
+        mx = max(a, b) or 1
+        out.append(f'<div class="card"><div class="ct">{t}</div><div class="cm">{m}</div>'
+                   f'<div class="cb"><span class="cl">之前</span><span class="track"><i class="before" style="width:{a/mx*100:.0f}%"></i></span><b>{a:g}{u}</b></div>'
+                   f'<div class="cb"><span class="cl">之后</span><span class="track"><i class="{"after" if ok else "worse"}" style="width:{b/mx*100:.0f}%"></i></span><b>{b:g}{u}</b></div>'
+                   f'<div class="ch">{how}</div></div>')
+    return '<div class="cards">' + "".join(out) + "</div>"
+
+
+def vfm_grid():
+    names = {"day": "白天", "dusk": "黄昏", "night": "夜里", "snow_night": "雪夜"}
+    head = '<div class="vg"><div></div><div class="vh">原画面</div><div class="vh">DINOv2 特征（前 3 个主成分着色）</div><div class="vh">找鱼头输出</div>'
+    rows = "".join(f'<div class="vr">{n}</div>' + "".join(f'<img src="{img(f"vfm_{k}_{t}")}" alt="{n} {t}" loading="lazy">' for t in ("rgb", "pca", "heat")) for k, n in names.items())
+    return head + rows + "</div>"
+
+
 ARCH = """
 <svg viewBox="0 0 900 330" class="diagram" role="img" aria-label="系统架构">
  <defs><marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" class="ah"/></marker></defs>
@@ -411,6 +508,19 @@ figure img{width:100%;border-radius:8px;display:block;border:1px solid var(--lin
 .chart .trk{fill:var(--code)}.chart .on{fill:var(--ink2)}.r0{fill:var(--grey)}.ign{fill:var(--surface);stroke:var(--grey);stroke-dasharray:3 2}
 .chart .pos{fill:var(--red)}.chart .neg{fill:color-mix(in srgb,var(--red) 18%,var(--surface))}.chart .dxbar{fill:var(--grey)}.chart .inlab.dk{fill:var(--ink)}
 .legend .r0,.legend .grey{background:var(--grey)}.legend .ign{background:var(--surface);border:1px dashed var(--grey)}.legend .pos{background:var(--red)}.legend .neg{background:color-mix(in srgb,var(--red) 18%,var(--surface))}
+.chart .thin{fill:none;stroke:var(--grey);stroke-width:1;opacity:.55}.chart .dot1{fill:var(--s1)}.chart .dot2{fill:var(--s2)}.chart .ring3{fill:var(--surface);stroke:var(--s3);stroke-width:2.5}
+.legend .ln.grey{background:var(--grey)}
+.cards{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin:16px 0}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:12px 14px}
+.card .ct{font-weight:650}.card .cm{color:var(--ink2);font-size:12.5px;margin-bottom:6px}
+.card .cb{display:grid;grid-template-columns:34px 1fr 52px;align-items:center;gap:8px;font-size:13px;margin:3px 0}
+.card .cb b{text-align:right;font-variant-numeric:tabular-nums}.card .cl{color:var(--ink2);font-size:12px}
+.card .track{height:10px;background:var(--code);border-radius:5px;overflow:hidden;display:block}.card .track i{display:block;height:100%;border-radius:5px}
+.card .before{background:var(--grey)}.card .after{background:var(--s3)}.card .worse{background:var(--red)}
+.card .ch{color:var(--ink2);font-size:12px;margin-top:6px}
+.vg{display:grid;grid-template-columns:44px repeat(3,1fr);gap:6px;align-items:center;margin:16px 0 0}
+.vg img{width:100%;border-radius:6px;display:block}.vh{font-size:12.5px;color:var(--ink2);text-align:center}.vr{font-size:13px;font-weight:600;text-align:center}
+@media(max-width:720px){.cards{grid-template-columns:1fr}}
 .s1{fill:var(--s1)}.s2{fill:var(--s2)}.s3{fill:var(--s3)}.s4{fill:var(--s4)}
 .legend{display:flex;flex-wrap:wrap;gap:6px 18px;font-size:13px;color:var(--ink2);margin:6px 0}
 .legend .sw{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:6px;vertical-align:-1px}
@@ -538,6 +648,7 @@ BODY = f"""
 <p>使用 DXGI Desktop Duplication 截取游戏窗口客户区（2560×1600）。游戏需为窗口化或无边框窗口；独占全屏无法截取。录制器与 Agent 共用同一套窗口定位代码（<code>recorder/window.py</code>），并开启 DPI 感知，保证截屏坐标与鼠标坐标一致。</p>
 <h3>显卡预处理</h3>
 <p>整帧每步只上传一次显卡，在显卡上完成 5 种裁剪缩放：256×256 全局、256×256 中央裁剪（V-JEPA 2 两路输入）、896×504 高清（高分辨率任务头）、448×336（旧找鱼头与瞄准圈）、224×168（巡岛、俯仰、对话框），以及红线头的细线颜色通道。实现严格复刻 OpenCV 的 INTER_AREA：权重直接从 OpenCV 读出，按相同顺序累加、相同舍入，40 帧 × 6 种缩放逐像素比对 0 差异。预处理从 CPU 约 36 ms 降到显卡约 14 ms，也消除了每步大块数据在内存与显存间的来回拷贝。</p>
+<figure><img src="{img('input_crops')}" alt="各模型的输入区域" loading="lazy"><figcaption><b>图 {fn()}</b>　同一帧画面上各模型看的区域。① 蓝框 0–86% 高度 → 896×504，供高分辨率找鱼、咬钩、竿状态、红线、计数、体力头；② 橙框 → 448×336，供旧找鱼头与瞄准圈；③ 绿框 → V-JEPA 2 的中央裁剪（另有一路全图），各 256×256、16 帧；灰色遮罩是巡岛 / 俯仰头（全图 224×168）遮掉的界面区域。底部任务栏与右下角 UID 不进入任何模型。</figcaption></figure>
 <h3>输出与节拍</h3>
 <ul>
 <li>按键与鼠标通过 SendInput 发送扫描码和相对位移，游戏无法区分它与真实设备。</li>
@@ -570,6 +681,11 @@ BODY = f"""
     ("从零训练 CNN", "推理快", "需要大量人工标注；换天气、换光照容易失效"),
     ("<b>冻结视觉基础模型 + 小头（本项目）</b>", "通用视觉能力来自预训练，小头只学「这个游戏里什么特征代表什么」", "需要显卡；决策仍依赖手写状态机"),
 ])}
+
+<h3>模型「眼里」的画面</h3>
+<p>把 DINOv2 对每个 14×14 像素块输出的 384 维特征做主成分分析，取前 3 个主成分当作 RGB 上色（四张图共用同一组主成分），就能看到编码器怎样「理解」画面：海面、陆地、角色、界面各自形成稳定的颜色，而且在白天、黄昏、夜里、雪夜之间基本不变——光照差异在特征里被大幅抹平了。任务头只需在这样的特征上学「哪种特征是鱼」，右列就是找鱼头在同一帧上的输出。</p>
+{vfm_grid()}
+<p class="note"><b>图 {fn()}</b>　四种天气下的原画面、DINOv2 特征的主成分着色、找鱼头（v5）输出热力图。白圈为最高峰及置信度。画面取自找鱼考卷。</p>
 
 {h2("perception")}
 <p>14 个任务头的总览如下，之后逐个介绍关键模块。所有头都是 1–3 层卷积或 MLP，参数量几十 KB 到几 MB，单次推理约 1 ms。</p>
@@ -612,6 +728,7 @@ BODY = f"""
 <li><b>跟鱼</b>：在上一次目标位置 0.30 范围内找鱼，用 85% 新位置 + 15% 旧位置平滑；附近找不到时全图重新找。</li>
 </ul>
 <div class="callout"><b>改进：跟鱼换成高分辨率找鱼头。</b>原来瞄准阶段一直用低分辨率旧找鱼头跟鱼，小鱼一动就跟丢，圈停在鱼原来的位置。用 2.5 小时录像中 489 帧瞄准画面离线对比：旧头在目标附近找到鱼的比例 41%，高分辨率头 95%。为防止它在瞄准圈上闪一帧误报导致空抛，要求连续 2 帧在 0.08 范围内看到才算数。</div>
+{fig(aim_charts(), f"瞄准闭环的实测数据（当前版本 32 分钟实跑中 {len(D['aim_casts'])} 次瞄准）。左：按下左键后圈到鱼的距离（纵轴，画面宽度比例），蓝线为示例这一竿，约 1.2 秒内从 0.29 收敛到 0.01，跌破 0.05 并保持 2 步即松手。右：同一竿在屏幕上的轨迹，绿圈为瞄准圈每一步的位置，橙点为跟踪到的鱼，细线连接同一时刻的两者。", 0)}
 {fig(pic("cast_zoom", "瞄准阶段跟鱼对比"), "旧找鱼头看不到、高分辨率头看得到的情况（局部放大）。绿圈 = 瞄准圈，红圈 = 高分辨率头的检测，黄点 = 当时跟踪的目标。高分辨率头盯住的是浮漂旁边的小鱼影；瞄准圈离鱼很远时，它在圈上误报 ≥ 0.4 的比例只有 2%。", 6)}
 
 {sub("p-patrol")}
@@ -717,6 +834,7 @@ BODY = f"""
 </ul>
 
 {h2("ablation")}
+{ablation_cards()}
 {abl_tbl}
 <p class="note">每一行都是单独一次改动的前后对比；「回退」表示实跑变差后已撤销。</p>
 
@@ -733,6 +851,7 @@ BODY = f"""
 <p>为减少「抛竿时看不到鱼」的空抛，要求瞄准圈压中鱼才放竿。结果鱼一开始就藏在圈下时条件永远不满足，出现抛竿 / 取消反复 5 次的死循环。统计后发现看不到鱼时抛竿的钓上率仍有 83%（看得到时 91%），真正空等 10 秒以上的只占约 6%，且已有 11 秒超时兜底，于是撤销。</p>
 <h3>案例 3：对话框点到窗口外（停住 10.7 分钟，已修复）</h3>
 <p>对话框识别正确（1.00），但单击落在屏幕坐标 (181, 0)，即游戏窗口外，游戏失焦，Agent 按设计暂停。原因：对话框弹出时游戏释放鼠标光标，而之前转镜头的鼠标位移已把光标推到屏幕边缘。录像 <code>frames.csv</code> 中「前台」一列在 891.7 秒变为 0，1535.6 秒用户点回窗口后恢复。修复：单击前先把光标移到窗口内对话框位置，并确认游戏仍在前台。</p>
+{fig(focus_chart(), "案例 3 的时间线（录像时间）：识别到对话框后单击落在窗口外，游戏失去前台，Agent 按设计暂停；直到用户点回窗口才恢复，期间 10.7 分钟没有钓鱼。数据来自录像 frames.csv 的前台标记与 Agent 日志。", 0)}
 <h3>案例 4：一帧误报导致空抛（已修复）</h3>
 <p>高分辨率找鱼头在瞄准圈上闪了一帧 0.42，程序判断圈已压中鱼，立即松手。同时，最初锁定的「鱼」其实是对话框关闭后仍在水里的上一根浮漂。修复：高分辨率检测必须连续 2 帧在 0.08 范围内出现才算数；真鱼几乎每帧都看得到，只多等约 0.2 秒。</p>
 <h3>案例 5：巡岛与俯仰合并（能力互相干扰，已拆分）</h3>
