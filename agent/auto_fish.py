@@ -67,6 +67,7 @@ def main():
     ap.add_argument("--cool-near-y", type=float, default=0.22, help="冷却期内仍可锁定的近处鱼：conf≥0.65 且 y≥此值（远处刚放弃的鱼 y 小，仍被冷却挡住）；设 1 = 冷却期全部忽略（旧行为）")
     ap.add_argument("--pitch-head", default=os.path.join("models", "pitch_head_v1.pt"), help="俯仰角模型（只用它的 dy）；空字符串 = 用巡岛模型自己的 dy")
     ap.add_argument("--dialog-head", default=os.path.join("models", "dialog_head_v1.pt"), help="游戏对话框检测（新鱼图鉴等），看到就左键点掉；空 = 关")
+    ap.add_argument("--cast-track-hr", type=int, default=1, help="瞄准时用高分辨率找鱼模型跟鱼（1）；0 = 旧的低分辨率模型")
     ap.add_argument("--far-probe-steps", type=int, default=20, help="鱼稍远够不着时沿岸侧移（A/D）找更近的位置，最多几步（5 步=1 秒）；0 = 旧行为")
     ap.add_argument("--far-wait-steps", type=int, default=0, help="鱼稍远够不着时站在岸边最多等几步（5 步=1 秒）；0 = 旧行为（立刻放弃回去巡岛）")
     ap.add_argument("--cover-d", type=float, default=9.0, help="抛竿：鱼消失时瞄准圈距鱼 ≤ 此值才当作「被瞄准圈盖住」继续抛；否则当作游走（9 = 旧行为）")
@@ -546,6 +547,19 @@ def main():
                         fish_conf, fx, fy, _, _ = fish_head.detect_near_from_grid(
                             grid, target_fx, target_fy, radius=0.30, box=fish_roi
                         )
+                        if fish_hr is not None and a.cast_track_hr:
+                            # high-res finder sees small / moving fish next to the bobber far better
+                            # (163220 aiming frames: fish kept 95% vs 41% with the old head; fires on the circle itself 2%)
+                            hm = torch.sigmoid(fish_hr(hr_grid()))[0]
+                            Hh, Wh = hm.shape
+                            ys_ = (torch.arange(Hh, device=hm.device) + 0.5) / Hh * 0.86
+                            xs_ = (torch.arange(Wh, device=hm.device) + 0.5) / Wh
+                            dd = torch.hypot(xs_[None, :] - target_fx, ys_[:, None] - target_fy)
+                            loc = hm.masked_fill(dd > 0.30, 0.0)
+                            hv, hi = loc.flatten().max(0)
+                            if float(hv) >= 0.40:
+                                iy, ix = divmod(int(hi), Wh)
+                                fish_conf, fx, fy = float(hv), float(xs_[ix]), float(ys_[iy])
                         if fish_conf < 0.40:
                             gc, gfx, gfy, _, _ = fish_head.detect_from_grid(grid, fish_roi)
                             if gc >= 0.45:

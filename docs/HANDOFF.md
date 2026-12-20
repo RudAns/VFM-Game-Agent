@@ -393,3 +393,7 @@ cd I:\GithubSpace\jepa-game-agent
 | `tools/check_sync.py` | 音画/键鼠同步校验工具 |
 | `docs/HANDOFF.md` | 本交接文档 |
 | `docs/research-plan.md` | 长期研究方案 |
+
+## 2026-12-20 瞄准时跟鱼换成高分辨率模型
+- 抛竿瞄准阶段原来用老的低分辨率找鱼头跟鱼。163220 录像 489 帧瞄准画面：老头在目标 0.30 内找到鱼 41%，hr v5 95%；逐帧看 hr 跟的是浮漂旁的小鱼影；瞄准圈离鱼很远时 hr 在圈上 ≥0.4 仅 2%。改为优先用 hr（`--cast-track-hr 1`，0 = 旧）。备份 `auto_fish.py.bak_casthr`。
+- 同时加了沿岸侧移（`--far-probe-steps 20`），远鱼时按 W+A/D 横走最多 4 s。均未实跑。
