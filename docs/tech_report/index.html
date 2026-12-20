@@ -61,6 +61,14 @@ figure img{width:100%;border-radius:8px;display:block;border:1px solid var(--lin
 .steps{counter-reset:st;list-style:none;padding:0}.steps>li{position:relative;padding:4px 0 10px 44px;margin:0}
 .steps>li:before{counter-increment:st;content:counter(st);position:absolute;left:0;top:4px;width:30px;height:30px;border-radius:50%;background:var(--acc);color:#fff;font-weight:700;text-align:center;line-height:30px}
 .check li{list-style:none;margin-left:-22px}.check li:before{content:"✓";color:var(--s3);font-weight:700;margin-right:8px}
+.chart .dotbad{fill:var(--red)}
+.hist{display:grid;grid-template-columns:repeat(6,1fr);gap:6px;margin-top:6px}.hist div{background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:6px 8px}.hist p{margin:0 0 6px;font-size:12px;line-height:1.5;padding-left:10px;border-left:3px solid var(--acc)}
+@media(max-width:720px){.hist{grid-template-columns:1fr 1fr}}
+.scards{display:flex;flex-direction:column;gap:10px;margin:16px 0}
+.scard{display:grid;grid-template-columns:48px 1fr;background:var(--surface);border:1px solid var(--line);border-radius:10px;overflow:hidden;font-size:14px}
+.scard .sn{background:var(--acc);color:#fff;font-size:22px;font-weight:700;display:flex;align-items:center;justify-content:center}
+.scard .sb{padding:10px 14px;line-height:1.7}.scard .st{font-weight:700;font-size:15.5px}.scard .st span{font-weight:400;color:var(--ink2);font-size:12.5px;margin-left:10px}
+.scard b{color:var(--acc);font-weight:600;font-size:12.5px}.scard .sx{color:var(--ink2)}
 .s1{fill:var(--s1)}.s2{fill:var(--s2)}.s3{fill:var(--s3)}.s4{fill:var(--s4)}
 .legend{display:flex;flex-wrap:wrap;gap:6px 18px;font-size:13px;color:var(--ink2);margin:6px 0}
 .legend .sw{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:6px;vertical-align:-1px}
@@ -83,14 +91,14 @@ ul,ol{padding-left:22px}li{margin:4px 0}
 @media(max-width:720px){.kpis{grid-template-columns:1fr 1fr}.g2{grid-template-columns:1fr}}
 @media print{aside{display:none}.layout{display:block}body{background:#fff}figure{break-inside:avoid}}
 </style></head>
-<body><div class="layout"><aside><div class="t">目录</div><a href="#intro">1. 引言</a><a href="#overview">2. 系统总览</a><a href="#io">3. 输入、输出与节拍</a><a href="#vfm">4. 视觉基础模型</a><a href="#perception">5. 感知模块</a><a class="sub" href="#p-fish">5.1 找鱼</a><a class="sub" href="#p-aim">5.2 瞄准圈与跟鱼</a><a class="sub" href="#p-patrol">5.3 巡岛与俯仰</a><a class="sub" href="#p-rod">5.4 咬钩与竿状态</a><a class="sub" href="#p-line">5.5 红线连点</a><a class="sub" href="#p-count">5.6 计数与体力</a><a class="sub" href="#p-dialog">5.7 对话框</a><a class="sub" href="#p-reel">5.8 拉鱼策略</a><a href="#control">6. 控制</a><a href="#data">7. 数据与标签</a><a href="#results">8. 实验结果</a><a href="#ablation">9. 关键改动对照</a><a href="#perf">10. 实时性能</a><a href="#failures">11. 失败案例分析</a><a href="#guide">12. 迁移到新游戏：方法指南</a><a href="#limits">13. 局限与讨论</a><a href="#repro">14. 代码与复现</a><a href="#appendix">15. 附录</a></aside><main>
+<body><div class="layout"><aside><div class="t">目录</div><a href="#intro">1. 引言</a><a href="#overview">2. 系统总览</a><a href="#io">3. 输入、输出与节拍</a><a href="#vfm">4. 视觉基础模型</a><a href="#perception">5. 感知模块</a><a class="sub" href="#p-fish">5.1 找鱼</a><a class="sub" href="#p-aim">5.2 瞄准圈与跟鱼</a><a class="sub" href="#p-patrol">5.3 巡岛与俯仰</a><a class="sub" href="#p-rod">5.4 咬钩与竿状态</a><a class="sub" href="#p-line">5.5 红线连点</a><a class="sub" href="#p-count">5.6 计数与体力</a><a class="sub" href="#p-dialog">5.7 对话框</a><a class="sub" href="#p-reel">5.8 拉鱼策略</a><a href="#control">6. 控制</a><a href="#data">7. 数据与标签</a><a href="#results">8. 实验结果</a><a href="#ablation">9. 关键改动对照</a><a href="#perf">10. 实时性能</a><a href="#failures">11. 失败案例分析</a><a href="#guide">12. 迁移到新游戏：方法指南</a><a href="#newplay">13. 开发新玩法：学习流程</a><a href="#limits">14. 局限与讨论</a><a href="#repro">15. 代码与复现</a><a href="#appendix">16. 附录</a></aside><main>
 <header>
 <div class="meta">技术报告 · v1.1 · 2026-12-21</div>
 <h1>基于视觉基础模型的纯视觉游戏 Agent：《星布谷地》自动钓鱼</h1>
 <div class="meta">VFM Game Agent · Pixel-to-Action Game Control with Frozen Vision Foundation Models<br>运行环境 Windows 11 · RTX 3090 24 GB</div>
 </header>
 
-<div class="abstract"><b>摘要</b>　我们实现了一个只看屏幕画面、只通过键盘鼠标操作的游戏 Agent，在《星布谷地》中自动绕岛巡游、发现鱼、走到岸边、拖动瞄准圈抛竿、起竿并拉鱼。感知由两个冻结的视觉基础模型（Vision Foundation Model，自监督预训练）提供：DINOv2-small 负责空间定位，V-JEPA 2 ViT-L 负责时序理解；其上挂 14 个轻量任务头，用约 15 小时游戏录像训练，标签绝大多数由程序从人类操作中自动反推。控制是一个 5 Hz 的显式状态机。当前版本在 32 分钟实跑中抛竿 67 次、钓上 64 条（96%），每 10 分钟 19.8 条；此前版本完成过 4.4 小时连续运行（404 条）。报告详细介绍每个模块的输入、标签、训练与考卷结果，如实记录失败的尝试，并在第 12 节给出把这套方法迁移到其他游戏的完整指南。</div>
+<div class="abstract"><b>摘要</b>　我们实现了一个只看屏幕画面、只通过键盘鼠标操作的游戏 Agent，在《星布谷地》中自动绕岛巡游、发现鱼、走到岸边、拖动瞄准圈抛竿、起竿并拉鱼。感知由两个冻结的视觉基础模型（Vision Foundation Model，自监督预训练）提供：DINOv2-small 负责空间定位，V-JEPA 2 ViT-L 负责时序理解；其上挂 14 个轻量任务头，用约 15 小时游戏录像训练，标签绝大多数由程序从人类操作中自动反推。控制是一个 5 Hz 的显式状态机。当前版本在 32 分钟实跑中抛竿 67 次、钓上 64 条（96%），每 10 分钟 19.8 条；此前版本完成过 4.4 小时连续运行（404 条）。报告详细介绍每个模块的输入、标签、训练与考卷结果，如实记录失败的尝试，并在第 12、13 节给出把这套方法迁移到其他游戏、开发其他玩法的完整指南与学习流程。</div>
 
 <div class="kpis">
 <div class="kpi"><div class="v">19.8</div><div class="k">条 / 10 分钟（当前版本）</div></div>
@@ -115,6 +123,7 @@ ul,ol{padding-left:22px}li{margin:4px 0}
 <li>一套低成本的数据方法：从人类键鼠操作自动反推标签、前瞻标签、伪标签自训练、合成数据、纠正示范。</li>
 <li>一套可复现的评估流程：离线考卷 + 实跑对照，所有改动有数据、有回退。</li>
 <li>一份迁移指南：流程、选型、数据量与经验清单，用于训练其他游戏的 Agent（第 12 节）。</li>
+<li>一套开发新玩法的学习流程：五个阶段、拆解工作表、录制计划、数据飞轮与过关标准（第 13 节）。</li>
 </ol>
 
 <h2 id="overview"><span class="n">2</span>系统总览</h2>
@@ -432,7 +441,55 @@ ul,ol{padding-left:22px}li{margin:4px 0}
 <li>离线统计的相关不等于因果（见案例 1），任何「看数据觉得会更好」的改动都要实跑验证。</li>
 </ul>
 
-<h2 id="limits"><span class="n">13</span>局限与讨论</h2>
+<h2 id="newplay"><span class="n">13</span>开发新玩法：学习流程</h2>
+<p>第 12 节讲的是方法本身；本节讲<b>开发一个新玩法（比如同一款游戏里的抓虫、采集，或另一款游戏）时，应该按什么顺序推进</b>：先做什么、每个阶段录什么、怎么判断可以进入下一步、出了问题怎么补。所有建议都来自钓鱼项目实际走过的路，包括走过的弯路。</p>
+
+<h3>钓鱼 Agent 是怎么一步步学会的</h3>
+<figure><svg viewBox="0 0 900 230" role="img" aria-label="钓鱼 Agent 的开发过程" class="chart"><line x1="40" y1="176.0" x2="880" y2="176.0" class="grid"/><text x="34" y="180.0" class="tick" text-anchor="end">0</text><line x1="40" y1="107.8" x2="880" y2="107.8" class="grid"/><text x="34" y="111.8" class="tick" text-anchor="end">10</text><line x1="40" y1="39.6" x2="880" y2="39.6" class="grid"/><text x="34" y="43.6" class="tick" text-anchor="end">20</text><text x="44" y="16" class="tick">每 10 分钟钓上（实跑）</text><line x1="40.0" y1="26" x2="40.0" y2="176" class="grid"/><text x="110.0" y="198" class="lab" text-anchor="middle">12-16</text><line x1="180.0" y1="26" x2="180.0" y2="176" class="grid"/><text x="250.0" y="198" class="lab" text-anchor="middle">12-17</text><line x1="320.0" y1="26" x2="320.0" y2="176" class="grid"/><text x="390.0" y="198" class="lab" text-anchor="middle">12-18</text><line x1="460.0" y1="26" x2="460.0" y2="176" class="grid"/><text x="530.0" y="198" class="lab" text-anchor="middle">12-19</text><line x1="600.0" y1="26" x2="600.0" y2="176" class="grid"/><text x="670.0" y="198" class="lab" text-anchor="middle">12-20</text><line x1="740.0" y1="26" x2="740.0" y2="176" class="grid"/><text x="810.0" y="198" class="lab" text-anchor="middle">12-21</text><polyline points="292.0,85.3 530.0,71.7 642.0,68.3 684.0,92.8 754.0,41.0" class="l1"/><circle cx="292.0" cy="85.3" r="5" class="dot1"><title>当天最好一局：13.3</title></circle><text x="292.0" y="75.3" class="dlab" text-anchor="middle">13.3</text><circle cx="530.0" cy="71.7" r="5" class="dot1"><title>4.4 h 长跑：15.3</title></circle><text x="530.0" y="61.7" class="dlab" text-anchor="middle">15.3</text><circle cx="642.0" cy="68.3" r="5" class="dot1"><title>夜跑前 2.5 h：15.8</title></circle><text x="642.0" y="58.3" class="dlab" text-anchor="middle">15.8</text><circle cx="684.0" cy="92.8" r="5" class="dot1"><title>下午：12.2</title></circle><text x="684.0" y="82.8" class="dlab" text-anchor="middle">12.2</text><circle cx="726.0" cy="117.4" r="5" class="dotbad"><title>原地等鱼（回退）：8.6</title></circle><text x="726.0" y="135.4" class="dlab" text-anchor="middle">8.6</text><circle cx="754.0" cy="41.0" r="5" class="dot1"><title>当前版本：19.8</title></circle><text x="754.0" y="31.0" class="dlab" text-anchor="middle">19.8</text></svg><div class="hist"><div><p>录人手钓鱼示范（共 12 段 28 分钟）</p></div><div><p>端到端模仿：0 条 → 搁置</p><p>改为「能跑的程序 + 逐块换成模型」</p><p>高分辨率找鱼 / 咬钩 / 红线 / 体力头</p><p>雪夜找鱼 v4、红线颜色通道</p></div><div><p>巡岛 v7–v8：补内陆、码头示范</p><p>钓上计数头、竿状态头、显卡预处理</p></div><div><p>巡岛 v9–v12、俯仰头</p><p>4.4 小时连续运行</p></div><div><p>对话框头；原地等鱼实验（回退）</p><p>瞄准跟鱼换高分辨率头</p></div><div><p>对话框点击修复</p></div></div><figcaption><b>图 26</b>　钓鱼 Agent 六天的开发过程。上：各次实跑的每 10 分钟钓上条数（红点为已回退的实验）；下：对应日期的关键改动。最大的转折在第二天：直接用 V-JEPA 2 特征端到端模仿人的全部按键，一条鱼也没钓上；改为「先有一个能跑的程序，再一块一块换成学出来的模型」之后，每一步都能单独验证和回退，效果开始稳定上升。</figcaption></figure>
+<div class="callout"><b>最重要的一条经验：</b>不要一开始就训练「看画面直接出全部按键」的端到端模型。数据少的时候它学不会，出了错也不知道是哪里错。先拆成「看懂什么」和「做什么」，每个判断一个小头，再用状态机串起来；等每块都稳定了，才有条件考虑更端到端的做法。</div>
+
+<h3>五个阶段</h3>
+<div class="legend"><span><i class="sw r0"></i>人：操作、示范、看录像</span><span><i class="sw s1"></i>Agent 自己完成</span><span class="note">（示意，不是测量值）</span></div><svg viewBox="0 0 900 190" role="img" aria-label="人机分工随阶段变化" class="chart"><text x="106.0" y="22" class="lab" text-anchor="middle" font-weight="600">阶段 0 · 观察与拆解</text><rect x="32.0" y="36" width="148.0" height="110.0" class="r0" rx="4"><title>人的投入（示意）</title></rect><rect x="32.0" y="148.0" width="148.0" height="0.0" class="s1" rx="4"><title>Agent 自己完成（示意）</title></rect><text x="106.0" y="170.0" class="tick" text-anchor="middle">人玩，Agent 不动</text><text x="192.0" y="95" class="tick" text-anchor="middle">→</text><text x="278.0" y="22" class="lab" text-anchor="middle" font-weight="600">阶段 1 · 跑通一个闭环</text><rect x="204.0" y="36" width="148.0" height="66.0" class="r0" rx="4"><title>人的投入（示意）</title></rect><rect x="204.0" y="104.0" width="148.0" height="42.0" class="s1" rx="4"><title>Agent 自己完成（示意）</title></rect><text x="278.0" y="170.0" class="tick" text-anchor="middle">Agent 做完整一轮，可用简单逻辑</text><text x="364.0" y="95" class="tick" text-anchor="middle">→</text><text x="450.0" y="22" class="lab" text-anchor="middle" font-weight="600">阶段 2 · 逐块换成模型</text><rect x="376.0" y="36" width="148.0" height="44.0" class="r0" rx="4"><title>人的投入（示意）</title></rect><rect x="376.0" y="82.0" width="148.0" height="64.0" class="s1" rx="4"><title>Agent 自己完成（示意）</title></rect><text x="450.0" y="170.0" class="tick" text-anchor="middle">每次只换一块</text><text x="536.0" y="95" class="tick" text-anchor="middle">→</text><text x="622.0" y="22" class="lab" text-anchor="middle" font-weight="600">阶段 3 · 实跑纠错</text><rect x="548.0" y="36" width="148.0" height="22.0" class="r0" rx="4"><title>人的投入（示意）</title></rect><rect x="548.0" y="60.0" width="148.0" height="86.0" class="s1" rx="4"><title>Agent 自己完成（示意）</title></rect><text x="622.0" y="170.0" class="tick" text-anchor="middle">Agent 跑，人只看录像和标记</text><text x="708.0" y="95" class="tick" text-anchor="middle">→</text><text x="794.0" y="22" class="lab" text-anchor="middle" font-weight="600">阶段 4 · 长跑与异常</text><rect x="720.0" y="36" width="148.0" height="5.5" class="r0" rx="4"><title>人的投入（示意）</title></rect><rect x="720.0" y="43.5" width="148.0" height="102.5" class="s1" rx="4"><title>Agent 自己完成（示意）</title></rect><text x="794.0" y="170.0" class="tick" text-anchor="middle">Agent 连续数小时无人值守</text></svg>
+<p class="note"><b>图 27</b>　开发过程中人与 Agent 的分工变化（示意）。越往后，人越少操作游戏，越多地只是看录像、标记失败、补示范。</p>
+<div class="scards"><div class="scard"><div class="sn">0</div><div class="sb"><div class="st">观察与拆解<span>人玩，Agent 不动</span></div><div><b>做什么</b>　录 20–30 分钟人类正常游玩；把玩法拆成阶段，写下每个阶段要看懂什么、按什么键</div><div><b>过关标准</b>　拆解工作表填完；每个阶段至少有几段示范</div><div class="sx"><b>钓鱼项目里</b>　人手钓鱼 12 段 28 分钟；统计人类 111 次抛竿，得到瞄准增益和最远射程</div></div></div><div class="scard"><div class="sn">1</div><div class="sb"><div class="st">跑通一个闭环<span>Agent 做完整一轮，可用简单逻辑</span></div><div><b>做什么</b>　先用最直接的方法串起「发现 → 接近 → 动作 → 确认」，宁可慢、宁可用规则</div><div><b>过关标准</b>　无人操作完成一轮，并能重复</div><div class="sx"><b>钓鱼项目里</b>　原版 auto_fish 2 分钟 4 竿 4 中；端到端模仿一条没钓上，被放弃</div></div></div><div class="scard"><div class="sn">2</div><div class="sb"><div class="st">逐块换成模型<span>每次只换一块</span></div><div><b>做什么</b>　按出错频率排序，一次把一块逻辑换成学出来的判断头；离线考卷通过后实跑</div><div><b>过关标准</b>　换后实跑不比原来差，否则回退</div><div class="sx"><b>钓鱼项目里</b>　找鱼、咬钩、红线、体力、竿状态、计数依次替换；每块都有考卷</div></div></div><div class="scard"><div class="sn">3</div><div class="sb"><div class="st">实跑纠错<span>Agent 跑，人只看录像和标记</span></div><div><b>做什么</b>　Agent 运行时同步录像，人在出错处按 F10；逐个分析失败，补纠正示范或难负例</div><div><b>过关标准</b>　考卷上的老问题不复发；每 10 分钟产出稳定上升</div><div class="sx"><b>钓鱼项目里</b>　巡岛 v5 → v12，补录约 28 段纠正示范；找鱼 v1 → v5</div></div></div><div class="scard"><div class="sn">4</div><div class="sb"><div class="st">长跑与异常<span>Agent 连续数小时无人值守</span></div><div><b>做什么</b>　处理弹窗、体力、卡住、失焦、光标等「人会顺手做的事」；看长时间统计</div><div><b>过关标准</b>　连续数小时不停摆；异常都能自己恢复</div><div class="sx"><b>钓鱼项目里</b>　对话框头、卡住检测、失焦保护；4.4 小时连续运行 404 条</div></div></div></div>
+
+<h3>第一步：拆解玩法</h3>
+<p>动手录像之前，先把玩法拆成一张表：每个阶段要「看懂」什么、要做什么动作、标签能从哪里来、用哪种头、用什么考卷验证。下面是钓鱼的实际拆解，可以作为填写新玩法的样板。</p>
+<table><thead><tr><th class="">阶段</th><th class="">要看懂什么</th><th class="">动作</th><th class="">标签从哪来</th><th class="">头的类型</th><th class="">考卷</th></tr></thead><tbody><tr><td class="">巡岛找目标</td><td class="">海岸走向；水里有没有鱼、在哪</td><td class="">W + 鼠标转向、俯仰</td><td class="">人类沿岸示范的鼠标位移；旧模型轨迹做伪标签</td><td class="">回归头；热力图头</td><td class="">海角 / 直线海岸 / 内陆 / 码头片段；4 种天气 48 条鱼</td></tr><tr><td class="">接近目标</td><td class="">目标是否进入射程</td><td class="">朝目标走到水边</td><td class="">人类 111 次抛竿统计（最远 y = 0.31）</td><td class="">沿用找鱼头</td><td class="">实跑：对准到放弃的比例</td></tr><tr><td class="">执行动作</td><td class="">瞄准圈和鱼的位置</td><td class="">按住左键拖动，压中后松手</td><td class="">瞄准圈标注帧；增益拟合人类操作</td><td class="">热力图头</td><td class="">489 帧瞄准画面的跟踪率</td></tr><tr><td class="">等待与反应</td><td class="">有没有咬钩；鱼线红不红</td><td class="">起竿；长按 / 连点</td><td class="">人类起竿、连点时刻反推</td><td class="">分类头（+ 颜色通道）</td><td class="">夜间等待段；雪天红线失败段</td></tr><tr><td class="">确认结果</td><td class="">有没有钓上</td><td class="">计数，回到巡岛</td><td class="">弹窗候选 + 人工核对</td><td class="">分类头</td><td class="">三局逐竿核对</td></tr><tr><td class="">异常</td><td class="">对话框、没体力、卡住</td><td class="">单击、按 Z、脱困</td><td class="">合成；提示条自动标注；特征相似度</td><td class="">分类头；规则</td><td class="">3598 帧无对话框画面误报数</td></tr></tbody></table>
+<p>新玩法用同样的表头填写即可。几乎所有「自动化一个玩法」都能套进「找目标 → 接近 → 执行动作 → 等待 / 反应 → 确认结果 → 回到找目标」这个循环，外加一组异常处理；区别只在每格的具体内容。表里的「标签从哪来」一列最关键：如果某个判断找不到自动标签的办法，就要考虑换一个更容易标注的判断方式。</p>
+
+<h3>第二步：各阶段录什么、录多少</h3>
+<table><thead><tr><th class="">录像类型</th><th class="">什么时候录</th><th class="">钓鱼项目的实际量</th><th class="">用途</th></tr></thead><tbody><tr><td class="">正常游玩示范</td><td class="">阶段 0：开始时</td><td class="">人手钓鱼 12 段，共 28 分钟</td><td class="">咬钩、红线、竿状态、拉鱼策略；统计操作习惯（瞄准增益、射程）</td></tr><tr><td class="">针对性片段</td><td class="">阶段 0–2：某个判断数据不够时</td><td class="">沿岸行走 1 段；雪夜手动钓鱼；傍晚手动钓鱼</td><td class="">覆盖特定场景（天气、光照、地形）</td></tr><tr><td class="">Agent 实跑录像</td><td class="">阶段 1 起：每次实跑都录</td><td class="">66 段，共 14.4 小时</td><td class="">伪标签、自训练、找失败，也是考卷的来源</td></tr><tr><td class="">纠正示范</td><td class="">阶段 3：Agent 出错后</td><td class="">巡岛约 28 段（码头 11、内陆 7、正对大海 4、直海滩 3、转身 3）；俯仰 6 段</td><td class="">教 Agent 在出错的地方该怎么做</td></tr><tr><td class="">罕见画面截图</td><td class="">遇到就截</td><td class="">1 张对话框截图</td><td class="">合成大量训练样本</td></tr></tbody></table>
+<p>经验：<b>前期多录短而有针对性的片段，后期让 Agent 自己跑出数据</b>。纠正示范每段 10–30 秒就够，关键是从出错的那个状态开始录，比如把角色故意走到码头边再示范绕开。</p>
+
+<h3>第三步：转起数据飞轮</h3>
+<figure>
+<svg viewBox="0 0 900 330" class="diagram" role="img" aria-label="数据飞轮">
+ <defs><marker id="ar5" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" class="ah"/></marker></defs>
+ <g class="box ctl"><rect x="340" y="10" width="220" height="62" rx="31"/><text x="450" y="36">Agent 实跑</text><text x="450" y="56" class="sm">同步录像 + 每步日志 + F10 标记</text></g>
+ <g class="box"><rect x="660" y="110" width="220" height="62" rx="31"/><text x="770" y="136">定位失败</text><text x="770" y="156" class="sm">日志对齐录像，逐个看</text></g>
+ <g class="box head"><rect x="560" y="250" width="320" height="70" rx="10"/><text x="720" y="274">分类补救</text><text x="720" y="294" class="sm">看错 → 难负例 / 伪标签 / 改输入</text><text x="720" y="310" class="sm">做错 → 人类纠正示范　没见过 → 新录像 / 合成</text></g>
+ <g class="box enc"><rect x="120" y="250" width="320" height="70" rx="10"/><text x="280" y="274">重训 + 考卷</text><text x="280" y="294" class="sm">只改一处；旧考卷全部重考</text><text x="280" y="310" class="sm">不比原来好就不上线</text></g>
+ <g class="box"><rect x="20" y="110" width="220" height="62" rx="31"/><text x="130" y="136">上线新版本</text><text x="130" y="156" class="sm">旧版本留备份，可一键退回</text></g>
+ <path d="M560,45 C640,50 700,80 740,108" class="ln" marker-end="url(#ar5)"/>
+ <path d="M790,172 C800,210 790,230 770,248" class="ln" marker-end="url(#ar5)"/>
+ <path d="M560,285 H442" class="ln" marker-end="url(#ar5)"/>
+ <path d="M150,250 C120,220 120,200 125,174" class="ln" marker-end="url(#ar5)"/>
+ <path d="M160,110 C220,60 280,45 338,42" class="ln" marker-end="url(#ar5)"/>
+ <text x="450" y="160" class="sm">每转一圈：Agent 更强 → 跑得更久 → 录到更多数据</text>
+ <text x="450" y="180" class="sm">本项目约 15 小时录像中，14.4 小时来自 Agent 自己实跑</text>
+</svg><figcaption><b>图 28</b>　阶段 2 之后的主循环。Agent 每次实跑都同步录像，失败处经人工定位后分类补救，重训并过考卷后再上线。越往后，新增数据越多地来自 Agent 自己。</figcaption></figure>
+<h4>失败分四类，对策各不相同</h4>
+<div class="hcards"><div class="hcard"><div class="hq">看错了</div><div class="hs">模型的判断不对：漏看、误报、晚一步</div><div class="hk">对策</div><div>补难负例、补伪标签、加输入（分辨率 / 颜色通道）；不要调阈值</div><div class="hk">钓鱼项目里</div><div class="hx">小鱼漏看 → 149 条弱轨迹人工核对；红线晚两步 → 加颜色通道</div></div><div class="hcard"><div class="hq">做错了</div><div class="hs">看对了，但动作或走法不对</div><div class="hk">对策</div><div>录一段人类在同样情况下的正确操作（纠正示范），或改状态机里的逻辑</div><div class="hk">钓鱼项目里</div><div class="hx">顶着码头 → 补 11 段码头示范；跑向内陆 → 补转身示范</div></div><div class="hcard"><div class="hq">没见过</div><div class="hs">新天气、新地形、新弹窗</div><div class="hk">对策</div><div>录少量真实片段；罕见画面截图合成；光照增强</div><div class="hk">钓鱼项目里</div><div class="hx">雪夜 → 补雪夜录像 + 增强；新鱼对话框 → 1 张截图合成 2913 张</div></div><div class="hcard"><div class="hq">环境干扰</div><div class="hs">失焦、光标跑出窗口、游戏卡顿</div><div class="hk">对策</div><div>在控制层加保护：确认前台、把光标放回窗口、超时兜底</div><div class="hk">钓鱼项目里</div><div class="hx">对话框点到窗口外 → 单击前先移光标并确认前台</div></div></div>
+
+<h3>第四步：判断能否进入下一阶段</h3>
+<table><thead><tr><th class="">阶段</th><th class="">过关指标</th><th class="">钓鱼项目的实际数值</th></tr></thead><tbody><tr><td class="">0 → 1</td><td class="">拆解表每格都有标签来源；每个阶段都有示范</td><td class="">14 个任务头都找到了自动或半自动的标签来源</td></tr><tr><td class="">1 → 2</td><td class="">无人操作跑完一轮并能重复</td><td class="">原版 2 分钟 4 竿 4 中</td></tr><tr><td class="">2 → 3</td><td class="">每个换上的头：考卷通过，实跑不比原来差</td><td class="">例：找鱼考卷 23 条中 14 → 21，误报 0</td></tr><tr><td class="">3 → 4</td><td class="">已知失败不复发；产出稳定</td><td class="">每 10 分钟 13.3 → 15.3；考卷全部保留重考</td></tr><tr><td class="">4 → 完成</td><td class="">连续数小时无人值守，异常可自行恢复</td><td class="">4.4 小时 404 条；对话框、体力、卡住、失焦都能处理</td></tr></tbody></table>
+
+<h3>从钓鱼带到新玩法的能力</h3>
+<p>同一款游戏里开发新玩法时，下面这些已经训练好的部分大概率可以直接使用或只需少量补充数据，新玩法只需专注于自己特有的判断：</p>
+<table><thead><tr><th class="">能力</th><th class="">预期</th><th class="">需要确认</th></tr></thead><tbody><tr><td class="">两个编码器与全部基础设施（录制、对齐、显卡预处理、键鼠）</td><td class="">直接使用</td><td class="">—</td></tr><tr><td class="">对话框头</td><td class="">大概率直接可用</td><td class="">新玩法的弹窗样式是否相同；不同就截图合成</td></tr><tr><td class="">没体力头</td><td class="">大概率直接可用</td><td class="">提示条是否相同</td></tr><tr><td class="">卡住检测、失焦保护、光标处理</td><td class="">直接使用</td><td class="">—</td></tr><tr><td class="">巡岛 / 俯仰头</td><td class="">海边玩法可用；内陆玩法需重训</td><td class="">新玩法的移动路线</td></tr><tr><td class="">找目标、动作状态、结果确认</td><td class="">需要新训练</td><td class="">用热力图头 / 分类头模板，按第一步的拆解表准备标签</td></tr></tbody></table>
+
+<h2 id="limits"><span class="n">14</span>局限与讨论</h2>
 <ul>
 <li><b>对 JEPA 的利用停留在感知层</b>：使用了 JEPA 预训练得到的编码器，但没有使用 JEPA 的预测器（世界模型）；决策是手写状态机，而不是在特征空间里预测与规划。DINOv2 属于自蒸馏方法，严格说不属于 JEPA。</li>
 <li><b>场景单一</b>：数据几乎全部来自海边钓鱼。换成抓虫、采集等玩法，编码器可以直接复用，但需要新的示范与任务头。</li>
@@ -441,7 +498,7 @@ ul,ol{padding-left:22px}li{margin:4px 0}
 <li><b>可能的方向</b>：利用已有的「画面 + 键鼠」录像训练动作条件的预测器（世界模型），用于离线试验改动、检测「操作后画面没按预期变化」的各类异常，以及短时规划。</li>
 </ul>
 
-<h2 id="repro"><span class="n">14</span>代码与复现</h2>
+<h2 id="repro"><span class="n">15</span>代码与复现</h2>
 <pre>agent/auto_fish.py      5 Hz 主循环与状态机
 agent/vision_nav.py     DINOv2 封装、找鱼 / 瞄准圈 / 巡岛头与训练
 agent/fish_hr.py        高分辨率找鱼头（伪标签、自训练、增强）
@@ -455,7 +512,7 @@ dataset/                录像 → 5 Hz 训练样本
 tools/panel/            本地控制面板（启动、加载进度、统计）</pre>
 <p>运行：双击 <code>start_panel.bat</code> 打开控制面板，或 <code>python -m agent.auto_fish --window "星布谷地"</code>。模型权重、录像、日志不在仓库中。环境与完整命令见 <code>docs/HANDOFF.md</code>，操作步骤见 <code>docs/操作流程.md</code>。本报告由 <code>docs/tech_report/build.py</code> 生成。</p>
 
-<h2 id="appendix"><span class="n">15</span>附录</h2>
+<h2 id="appendix"><span class="n">16</span>附录</h2>
 <h3>A. 术语</h3>
 <table><thead><tr><th class="">术语</th><th class="">含义</th></tr></thead><tbody><tr><td class="">视觉基础模型（VFM）</td><td class="">在海量数据上预训练、可迁移到多种下游任务的视觉模型，如 DINOv2、V-JEPA 2</td></tr><tr><td class="">自监督学习</td><td class="">不依赖人工标注，从数据本身构造训练目标（如预测被遮挡部分）</td></tr><tr><td class="">JEPA</td><td class="">联合嵌入预测架构：在特征空间而非像素空间预测被遮挡或未来的内容</td></tr><tr><td class="">冻结（frozen）</td><td class="">预训练模型的权重在本项目中不更新</td></tr><tr><td class="">任务头（head）</td><td class="">接在编码器特征后的小网络，负责一个具体判断</td></tr><tr><td class="">伪标签</td><td class="">由模型自动生成、未经逐个人工标注的标签</td></tr><tr><td class="">行为克隆</td><td class="">直接模仿人类示范中的动作来训练策略</td></tr><tr><td class="">DAgger / 纠正示范</td><td class="">让 Agent 自己运行，在它出错的状态下补充人类的正确操作</td></tr><tr><td class="">每 10 分钟钓上</td><td class="">钓上条数 ÷ 有效运行时间 × 10 分钟；有效时间不含暂停和被挡住的时段</td></tr></tbody></table>
 <h3>B. 数据来源</h3>

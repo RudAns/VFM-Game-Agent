@@ -460,6 +460,113 @@ def budget_chart():
     return hbars([(a, b, c, f"{a}：{b}（{d}）") for a, b, c, d in rows], 7600, ticks=(0, 2000, 4000, 6000), left=190, aria="各任务头正例数量")
 
 
+HISTORY = [  # day index (0 = 12-16), lane, text
+    (0.3, 0, "录人手钓鱼示范（共 12 段 28 分钟）"),
+    (1.0, 1, "端到端模仿：0 条 → 搁置"),
+    (1.3, 0, "改为「能跑的程序 + 逐块换成模型」"),
+    (1.6, 1, "高分辨率找鱼 / 咬钩 / 红线 / 体力头"),
+    (1.9, 0, "雪夜找鱼 v4、红线颜色通道"),
+    (2.3, 1, "巡岛 v7–v8：补内陆、码头示范"),
+    (2.6, 0, "钓上计数头、竿状态头、显卡预处理"),
+    (3.1, 1, "巡岛 v9–v12、俯仰头"),
+    (3.5, 0, "4.4 小时连续运行"),
+    (4.2, 1, "对话框头；原地等鱼实验（回退）"),
+    (4.7, 0, "瞄准跟鱼换高分辨率头"),
+    (5.1, 1, "对话框点击修复"),
+]
+HIST_RUNS = [(1.8, 13.3, "当天最好一局"), (3.5, 15.3, "4.4 h 长跑"), (4.3, 15.8, "夜跑前 2.5 h"), (4.6, 12.2, "下午"), (4.9, 8.6, "原地等鱼（回退）"), (5.1, 19.8, "当前版本")]
+
+
+def history_chart():
+    w, h, left, right, top = 900, 230, 40, 20, 26
+    ph = 150
+    X = lambda d: left + (w - left - right) * d / 6
+    Y = lambda v: top + ph * (1 - v / 22)
+    o = [f'<svg viewBox="0 0 {w} {h}" role="img" aria-label="钓鱼 Agent 的开发过程" class="chart">']
+    for v in (0, 10, 20):
+        o.append(f'<line x1="{left}" y1="{Y(v):.1f}" x2="{w-right}" y2="{Y(v):.1f}" class="grid"/><text x="{left-6}" y="{Y(v)+4:.1f}" class="tick" text-anchor="end">{v}</text>')
+    o.append(f'<text x="{left+4}" y="{top-10}" class="tick">每 10 分钟钓上（实跑）</text>')
+    for i, dname in enumerate(["12-16", "12-17", "12-18", "12-19", "12-20", "12-21"]):
+        o.append(f'<line x1="{X(i):.1f}" y1="{top}" x2="{X(i):.1f}" y2="{top+ph}" class="grid"/><text x="{X(i)+(w-left-right)/12:.1f}" y="{top+ph+22}" class="lab" text-anchor="middle">{dname}</text>')
+    good = [r for r in HIST_RUNS if "回退" not in r[2]]
+    o.append(f'<polyline points="{" ".join(f"{X(d):.1f},{Y(v):.1f}" for d, v, _ in good)}" class="l1"/>')
+    for d, v, lab in HIST_RUNS:
+        bad = "回退" in lab
+        o.append(f'<circle cx="{X(d):.1f}" cy="{Y(v):.1f}" r="5" class="{"dotbad" if bad else "dot1"}"><title>{lab}：{v}</title></circle>'
+                 f'<text x="{X(d):.1f}" y="{Y(v)+(18 if bad else -10):.1f}" class="dlab" text-anchor="middle">{v}</text>')
+    o.append("</svg>")
+    days = [[] for _ in range(6)]
+    for d, _, text in HISTORY:
+        days[int(d)].append(text)
+    grid = '<div class="hist">' + "".join('<div>' + "".join(f'<p>{t}</p>' for t in ts) + '</div>' for ts in days) + '</div>'
+    return "".join(o) + grid
+
+
+STAGES = [
+    ("0", "观察与拆解", "人玩，Agent 不动", "录 20–30 分钟人类正常游玩；把玩法拆成阶段，写下每个阶段要看懂什么、按什么键", "拆解工作表填完；每个阶段至少有几段示范", "人手钓鱼 12 段 28 分钟；统计人类 111 次抛竿，得到瞄准增益和最远射程"),
+    ("1", "跑通一个闭环", "Agent 做完整一轮，可用简单逻辑", "先用最直接的方法串起「发现 → 接近 → 动作 → 确认」，宁可慢、宁可用规则", "无人操作完成一轮，并能重复", "原版 auto_fish 2 分钟 4 竿 4 中；端到端模仿一条没钓上，被放弃"),
+    ("2", "逐块换成模型", "每次只换一块", "按出错频率排序，一次把一块逻辑换成学出来的判断头；离线考卷通过后实跑", "换后实跑不比原来差，否则回退", "找鱼、咬钩、红线、体力、竿状态、计数依次替换；每块都有考卷"),
+    ("3", "实跑纠错", "Agent 跑，人只看录像和标记", "Agent 运行时同步录像，人在出错处按 F10；逐个分析失败，补纠正示范或难负例", "考卷上的老问题不复发；每 10 分钟产出稳定上升", "巡岛 v5 → v12，补录约 28 段纠正示范；找鱼 v1 → v5"),
+    ("4", "长跑与异常", "Agent 连续数小时无人值守", "处理弹窗、体力、卡住、失焦、光标等「人会顺手做的事」；看长时间统计", "连续数小时不停摆；异常都能自己恢复", "对话框头、卡住检测、失焦保护；4.4 小时连续运行 404 条"),
+]
+
+
+def stage_chart():
+    w, h = 900, 190
+    o = [f'<svg viewBox="0 0 {w} {h}" role="img" aria-label="人机分工随阶段变化" class="chart">']
+    n = len(STAGES); bw = (w - 40) / n
+    human = [1.0, 0.6, 0.4, 0.2, 0.05]
+    for i, (k, name, who, *_r) in enumerate(STAGES):
+        x = 20 + i * bw
+        o.append(f'<text x="{x+bw/2:.1f}" y="22" class="lab" text-anchor="middle" font-weight="600">阶段 {k} · {name}</text>')
+        hh = 110
+        o.append(f'<rect x="{x+12:.1f}" y="36" width="{bw-24:.1f}" height="{hh*human[i]:.1f}" class="r0" rx="4"><title>人的投入（示意）</title></rect>')
+        o.append(f'<rect x="{x+12:.1f}" y="{36+hh*human[i]+2:.1f}" width="{bw-24:.1f}" height="{max(hh*(1-human[i])-2,0):.1f}" class="s1" rx="4"><title>Agent 自己完成（示意）</title></rect>')
+        o.append(f'<text x="{x+bw/2:.1f}" y="{36+hh+24:.1f}" class="tick" text-anchor="middle">{who}</text>')
+        if i < n - 1:
+            o.append(f'<text x="{x+bw:.1f}" y="95" class="tick" text-anchor="middle">→</text>')
+    o.append("</svg>")
+    return '<div class="legend"><span><i class="sw r0"></i>人：操作、示范、看录像</span><span><i class="sw s1"></i>Agent 自己完成</span><span class="note">（示意，不是测量值）</span></div>' + "".join(o)
+
+
+def stage_cards():
+    out = []
+    for k, name, who, do, done, ex in STAGES:
+        out.append(f'<div class="scard"><div class="sn">{k}</div><div class="sb"><div class="st">{name}<span>{who}</span></div>'
+                   f'<div><b>做什么</b>　{do}</div><div><b>过关标准</b>　{done}</div><div class="sx"><b>钓鱼项目里</b>　{ex}</div></div></div>')
+    return '<div class="scards">' + "".join(out) + "</div>"
+
+
+FLYWHEEL = """
+<svg viewBox="0 0 900 330" class="diagram" role="img" aria-label="数据飞轮">
+ <defs><marker id="ar5" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" class="ah"/></marker></defs>
+ <g class="box ctl"><rect x="340" y="10" width="220" height="62" rx="31"/><text x="450" y="36">Agent 实跑</text><text x="450" y="56" class="sm">同步录像 + 每步日志 + F10 标记</text></g>
+ <g class="box"><rect x="660" y="110" width="220" height="62" rx="31"/><text x="770" y="136">定位失败</text><text x="770" y="156" class="sm">日志对齐录像，逐个看</text></g>
+ <g class="box head"><rect x="560" y="250" width="320" height="70" rx="10"/><text x="720" y="274">分类补救</text><text x="720" y="294" class="sm">看错 → 难负例 / 伪标签 / 改输入</text><text x="720" y="310" class="sm">做错 → 人类纠正示范　没见过 → 新录像 / 合成</text></g>
+ <g class="box enc"><rect x="120" y="250" width="320" height="70" rx="10"/><text x="280" y="274">重训 + 考卷</text><text x="280" y="294" class="sm">只改一处；旧考卷全部重考</text><text x="280" y="310" class="sm">不比原来好就不上线</text></g>
+ <g class="box"><rect x="20" y="110" width="220" height="62" rx="31"/><text x="130" y="136">上线新版本</text><text x="130" y="156" class="sm">旧版本留备份，可一键退回</text></g>
+ <path d="M560,45 C640,50 700,80 740,108" class="ln" marker-end="url(#ar5)"/>
+ <path d="M790,172 C800,210 790,230 770,248" class="ln" marker-end="url(#ar5)"/>
+ <path d="M560,285 H442" class="ln" marker-end="url(#ar5)"/>
+ <path d="M150,250 C120,220 120,200 125,174" class="ln" marker-end="url(#ar5)"/>
+ <path d="M160,110 C220,60 280,45 338,42" class="ln" marker-end="url(#ar5)"/>
+ <text x="450" y="160" class="sm">每转一圈：Agent 更强 → 跑得更久 → 录到更多数据</text>
+ <text x="450" y="180" class="sm">本项目约 15 小时录像中，14.4 小时来自 Agent 自己实跑</text>
+</svg>"""
+
+
+def failure_cards():
+    C = [
+        ("看错了", "模型的判断不对：漏看、误报、晚一步", "补难负例、补伪标签、加输入（分辨率 / 颜色通道）；不要调阈值", "小鱼漏看 → 149 条弱轨迹人工核对；红线晚两步 → 加颜色通道"),
+        ("做错了", "看对了，但动作或走法不对", "录一段人类在同样情况下的正确操作（纠正示范），或改状态机里的逻辑", "顶着码头 → 补 11 段码头示范；跑向内陆 → 补转身示范"),
+        ("没见过", "新天气、新地形、新弹窗", "录少量真实片段；罕见画面截图合成；光照增强", "雪夜 → 补雪夜录像 + 增强；新鱼对话框 → 1 张截图合成 2913 张"),
+        ("环境干扰", "失焦、光标跑出窗口、游戏卡顿", "在控制层加保护：确认前台、把光标放回窗口、超时兜底", "对话框点到窗口外 → 单击前先移光标并确认前台"),
+    ]
+    return '<div class="hcards">' + "".join(
+        f'<div class="hcard"><div class="hq">{a}</div><div class="hs">{b}</div><div class="hk">对策</div><div>{c}</div><div class="hk">钓鱼项目里</div><div class="hx">{d}</div></div>'
+        for a, b, c, d in C) + "</div>"
+
+
 ARCH = """
 <svg viewBox="0 0 900 330" class="diagram" role="img" aria-label="系统架构">
  <defs><marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" class="ah"/></marker></defs>
@@ -574,6 +681,14 @@ figure img{width:100%;border-radius:8px;display:block;border:1px solid var(--lin
 .steps{counter-reset:st;list-style:none;padding:0}.steps>li{position:relative;padding:4px 0 10px 44px;margin:0}
 .steps>li:before{counter-increment:st;content:counter(st);position:absolute;left:0;top:4px;width:30px;height:30px;border-radius:50%;background:var(--acc);color:#fff;font-weight:700;text-align:center;line-height:30px}
 .check li{list-style:none;margin-left:-22px}.check li:before{content:"✓";color:var(--s3);font-weight:700;margin-right:8px}
+.chart .dotbad{fill:var(--red)}
+.hist{display:grid;grid-template-columns:repeat(6,1fr);gap:6px;margin-top:6px}.hist div{background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:6px 8px}.hist p{margin:0 0 6px;font-size:12px;line-height:1.5;padding-left:10px;border-left:3px solid var(--acc)}
+@media(max-width:720px){.hist{grid-template-columns:1fr 1fr}}
+.scards{display:flex;flex-direction:column;gap:10px;margin:16px 0}
+.scard{display:grid;grid-template-columns:48px 1fr;background:var(--surface);border:1px solid var(--line);border-radius:10px;overflow:hidden;font-size:14px}
+.scard .sn{background:var(--acc);color:#fff;font-size:22px;font-weight:700;display:flex;align-items:center;justify-content:center}
+.scard .sb{padding:10px 14px;line-height:1.7}.scard .st{font-weight:700;font-size:15.5px}.scard .st span{font-weight:400;color:var(--ink2);font-size:12.5px;margin-left:10px}
+.scard b{color:var(--acc);font-weight:600;font-size:12.5px}.scard .sx{color:var(--ink2)}
 .s1{fill:var(--s1)}.s2{fill:var(--s2)}.s3{fill:var(--s3)}.s4{fill:var(--s4)}
 .legend{display:flex;flex-wrap:wrap;gap:6px 18px;font-size:13px;color:var(--ink2);margin:6px 0}
 .legend .sw{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:6px;vertical-align:-1px}
@@ -611,7 +726,7 @@ TOC = [
     ("perception", "感知模块", [("p-fish", "找鱼"), ("p-aim", "瞄准圈与跟鱼"), ("p-patrol", "巡岛与俯仰"), ("p-rod", "咬钩与竿状态"),
                                ("p-line", "红线连点"), ("p-count", "计数与体力"), ("p-dialog", "对话框"), ("p-reel", "拉鱼策略")]),
     ("control", "控制", []), ("data", "数据与标签", []), ("results", "实验结果", []), ("ablation", "关键改动对照", []),
-    ("perf", "实时性能", []), ("failures", "失败案例分析", []), ("guide", "迁移到新游戏：方法指南", []), ("limits", "局限与讨论", []), ("repro", "代码与复现", []),
+    ("perf", "实时性能", []), ("failures", "失败案例分析", []), ("guide", "迁移到新游戏：方法指南", []), ("newplay", "开发新玩法：学习流程", []), ("limits", "局限与讨论", []), ("repro", "代码与复现", []),
     ("appendix", "附录", []),
 ]
 
@@ -657,7 +772,7 @@ BODY = f"""
 <div class="meta">VFM Game Agent · Pixel-to-Action Game Control with Frozen Vision Foundation Models<br>运行环境 Windows 11 · RTX 3090 24 GB</div>
 </header>
 
-<div class="abstract"><b>摘要</b>　我们实现了一个只看屏幕画面、只通过键盘鼠标操作的游戏 Agent，在《星布谷地》中自动绕岛巡游、发现鱼、走到岸边、拖动瞄准圈抛竿、起竿并拉鱼。感知由两个冻结的视觉基础模型（Vision Foundation Model，自监督预训练）提供：DINOv2-small 负责空间定位，V-JEPA 2 ViT-L 负责时序理解；其上挂 14 个轻量任务头，用约 15 小时游戏录像训练，标签绝大多数由程序从人类操作中自动反推。控制是一个 5 Hz 的显式状态机。当前版本在 32 分钟实跑中抛竿 67 次、钓上 64 条（96%），每 10 分钟 19.8 条；此前版本完成过 4.4 小时连续运行（404 条）。报告详细介绍每个模块的输入、标签、训练与考卷结果，如实记录失败的尝试，并在第 12 节给出把这套方法迁移到其他游戏的完整指南。</div>
+<div class="abstract"><b>摘要</b>　我们实现了一个只看屏幕画面、只通过键盘鼠标操作的游戏 Agent，在《星布谷地》中自动绕岛巡游、发现鱼、走到岸边、拖动瞄准圈抛竿、起竿并拉鱼。感知由两个冻结的视觉基础模型（Vision Foundation Model，自监督预训练）提供：DINOv2-small 负责空间定位，V-JEPA 2 ViT-L 负责时序理解；其上挂 14 个轻量任务头，用约 15 小时游戏录像训练，标签绝大多数由程序从人类操作中自动反推。控制是一个 5 Hz 的显式状态机。当前版本在 32 分钟实跑中抛竿 67 次、钓上 64 条（96%），每 10 分钟 19.8 条；此前版本完成过 4.4 小时连续运行（404 条）。报告详细介绍每个模块的输入、标签、训练与考卷结果，如实记录失败的尝试，并在第 12、13 节给出把这套方法迁移到其他游戏、开发其他玩法的完整指南与学习流程。</div>
 
 <div class="kpis">
 <div class="kpi"><div class="v">19.8</div><div class="k">条 / 10 分钟（当前版本）</div></div>
@@ -682,6 +797,7 @@ BODY = f"""
 <li>一套低成本的数据方法：从人类键鼠操作自动反推标签、前瞻标签、伪标签自训练、合成数据、纠正示范。</li>
 <li>一套可复现的评估流程：离线考卷 + 实跑对照，所有改动有数据、有回退。</li>
 <li>一份迁移指南：流程、选型、数据量与经验清单，用于训练其他游戏的 Agent（第 12 节）。</li>
+<li>一套开发新玩法的学习流程：五个阶段、拆解工作表、录制计划、数据飞轮与过关标准（第 13 节）。</li>
 </ol>
 
 {h2("overview")}
@@ -965,6 +1081,65 @@ BODY = f"""
 <li>处理好「人会顺手做的事」：弹窗、焦点、光标位置、体力，这些比主流程更容易让 Agent 停摆。</li>
 <li>离线统计的相关不等于因果（见案例 1），任何「看数据觉得会更好」的改动都要实跑验证。</li>
 </ul>
+
+{h2("newplay")}
+<p>第 12 节讲的是方法本身；本节讲<b>开发一个新玩法（比如同一款游戏里的抓虫、采集，或另一款游戏）时，应该按什么顺序推进</b>：先做什么、每个阶段录什么、怎么判断可以进入下一步、出了问题怎么补。所有建议都来自钓鱼项目实际走过的路，包括走过的弯路。</p>
+
+<h3>钓鱼 Agent 是怎么一步步学会的</h3>
+{fig(history_chart(), "钓鱼 Agent 六天的开发过程。上：各次实跑的每 10 分钟钓上条数（红点为已回退的实验）；下：对应日期的关键改动。最大的转折在第二天：直接用 V-JEPA 2 特征端到端模仿人的全部按键，一条鱼也没钓上；改为「先有一个能跑的程序，再一块一块换成学出来的模型」之后，每一步都能单独验证和回退，效果开始稳定上升。", 0)}
+<div class="callout"><b>最重要的一条经验：</b>不要一开始就训练「看画面直接出全部按键」的端到端模型。数据少的时候它学不会，出了错也不知道是哪里错。先拆成「看懂什么」和「做什么」，每个判断一个小头，再用状态机串起来；等每块都稳定了，才有条件考虑更端到端的做法。</div>
+
+<h3>五个阶段</h3>
+{stage_chart()}
+<p class="note"><b>图 {fn()}</b>　开发过程中人与 Agent 的分工变化（示意）。越往后，人越少操作游戏，越多地只是看录像、标记失败、补示范。</p>
+{stage_cards()}
+
+<h3>第一步：拆解玩法</h3>
+<p>动手录像之前，先把玩法拆成一张表：每个阶段要「看懂」什么、要做什么动作、标签能从哪里来、用哪种头、用什么考卷验证。下面是钓鱼的实际拆解，可以作为填写新玩法的样板。</p>
+{table(["阶段", "要看懂什么", "动作", "标签从哪来", "头的类型", "考卷"], [
+    ("巡岛找目标", "海岸走向；水里有没有鱼、在哪", "W + 鼠标转向、俯仰", "人类沿岸示范的鼠标位移；旧模型轨迹做伪标签", "回归头；热力图头", "海角 / 直线海岸 / 内陆 / 码头片段；4 种天气 48 条鱼"),
+    ("接近目标", "目标是否进入射程", "朝目标走到水边", "人类 111 次抛竿统计（最远 y = 0.31）", "沿用找鱼头", "实跑：对准到放弃的比例"),
+    ("执行动作", "瞄准圈和鱼的位置", "按住左键拖动，压中后松手", "瞄准圈标注帧；增益拟合人类操作", "热力图头", "489 帧瞄准画面的跟踪率"),
+    ("等待与反应", "有没有咬钩；鱼线红不红", "起竿；长按 / 连点", "人类起竿、连点时刻反推", "分类头（+ 颜色通道）", "夜间等待段；雪天红线失败段"),
+    ("确认结果", "有没有钓上", "计数，回到巡岛", "弹窗候选 + 人工核对", "分类头", "三局逐竿核对"),
+    ("异常", "对话框、没体力、卡住", "单击、按 Z、脱困", "合成；提示条自动标注；特征相似度", "分类头；规则", "3598 帧无对话框画面误报数"),
+])}
+<p>新玩法用同样的表头填写即可。几乎所有「自动化一个玩法」都能套进「找目标 → 接近 → 执行动作 → 等待 / 反应 → 确认结果 → 回到找目标」这个循环，外加一组异常处理；区别只在每格的具体内容。表里的「标签从哪来」一列最关键：如果某个判断找不到自动标签的办法，就要考虑换一个更容易标注的判断方式。</p>
+
+<h3>第二步：各阶段录什么、录多少</h3>
+{table(["录像类型", "什么时候录", "钓鱼项目的实际量", "用途"], [
+    ("正常游玩示范", "阶段 0：开始时", "人手钓鱼 12 段，共 28 分钟", "咬钩、红线、竿状态、拉鱼策略；统计操作习惯（瞄准增益、射程）"),
+    ("针对性片段", "阶段 0–2：某个判断数据不够时", "沿岸行走 1 段；雪夜手动钓鱼；傍晚手动钓鱼", "覆盖特定场景（天气、光照、地形）"),
+    ("Agent 实跑录像", "阶段 1 起：每次实跑都录", "66 段，共 14.4 小时", "伪标签、自训练、找失败，也是考卷的来源"),
+    ("纠正示范", "阶段 3：Agent 出错后", "巡岛约 28 段（码头 11、内陆 7、正对大海 4、直海滩 3、转身 3）；俯仰 6 段", "教 Agent 在出错的地方该怎么做"),
+    ("罕见画面截图", "遇到就截", "1 张对话框截图", "合成大量训练样本"),
+])}
+<p>经验：<b>前期多录短而有针对性的片段，后期让 Agent 自己跑出数据</b>。纠正示范每段 10–30 秒就够，关键是从出错的那个状态开始录，比如把角色故意走到码头边再示范绕开。</p>
+
+<h3>第三步：转起数据飞轮</h3>
+{fig(FLYWHEEL, "阶段 2 之后的主循环。Agent 每次实跑都同步录像，失败处经人工定位后分类补救，重训并过考卷后再上线。越往后，新增数据越多地来自 Agent 自己。", 0)}
+<h4>失败分四类，对策各不相同</h4>
+{failure_cards()}
+
+<h3>第四步：判断能否进入下一阶段</h3>
+{table(["阶段", "过关指标", "钓鱼项目的实际数值"], [
+    ("0 → 1", "拆解表每格都有标签来源；每个阶段都有示范", "14 个任务头都找到了自动或半自动的标签来源"),
+    ("1 → 2", "无人操作跑完一轮并能重复", "原版 2 分钟 4 竿 4 中"),
+    ("2 → 3", "每个换上的头：考卷通过，实跑不比原来差", "例：找鱼考卷 23 条中 14 → 21，误报 0"),
+    ("3 → 4", "已知失败不复发；产出稳定", "每 10 分钟 13.3 → 15.3；考卷全部保留重考"),
+    ("4 → 完成", "连续数小时无人值守，异常可自行恢复", "4.4 小时 404 条；对话框、体力、卡住、失焦都能处理"),
+])}
+
+<h3>从钓鱼带到新玩法的能力</h3>
+<p>同一款游戏里开发新玩法时，下面这些已经训练好的部分大概率可以直接使用或只需少量补充数据，新玩法只需专注于自己特有的判断：</p>
+{table(["能力", "预期", "需要确认"], [
+    ("两个编码器与全部基础设施（录制、对齐、显卡预处理、键鼠）", "直接使用", "—"),
+    ("对话框头", "大概率直接可用", "新玩法的弹窗样式是否相同；不同就截图合成"),
+    ("没体力头", "大概率直接可用", "提示条是否相同"),
+    ("卡住检测、失焦保护、光标处理", "直接使用", "—"),
+    ("巡岛 / 俯仰头", "海边玩法可用；内陆玩法需重训", "新玩法的移动路线"),
+    ("找目标、动作状态、结果确认", "需要新训练", "用热力图头 / 分类头模板，按第一步的拆解表准备标签"),
+])}
 
 {h2("limits")}
 <ul>
