@@ -20,8 +20,16 @@ def img(name):
         return "data:image/jpeg;base64," + base64.b64encode(f.read()).decode()
 
 
-def fig(body, cap, n):
-    return f'<figure>{body}<figcaption><b>图 {n}</b>　{cap}</figcaption></figure>'
+_FN = [0]
+
+
+def fn():
+    _FN[0] += 1
+    return _FN[0]
+
+
+def fig(body, cap, n=None):
+    return f'<figure>{body}<figcaption><b>图 {fn()}</b>　{cap}</figcaption></figure>'
 
 
 def pic(name, alt):
@@ -215,6 +223,100 @@ def fish_exam():
     return hbars(rows, 18, ticks=(0, 5, 10, 15), left=190, aria="找鱼考卷命中数")
 
 
+ROD_NAMES = ["收回", "瞄准", "等待", "拉鱼"]
+
+
+def oplabel_chart():
+    """human inputs (top) -> automatic labels (bottom) on 60 s of a human fishing recording"""
+    L = D["oplabels"]; n = len(L["held"])
+    w, left, right = 760, 120, 16
+    rows = [("左键按住", "held"), ("连点", "rapid"), ("走动（WASD）", "walk"), ("竿状态标签", "state"), ("咬钩标签", "bite")]
+    rh, top = 30, 8
+    h = top + rh * len(rows) + 20 + 40
+    X = lambda i: left + (w - left - right) * i / n
+    o = [f'<svg viewBox="0 0 {w} {h}" role="img" aria-label="从人类操作自动生成标签" class="chart">']
+    for r, (lab, k) in enumerate(rows):
+        y = top + r * rh + (20 if r >= 3 else 0)
+        o.append(f'<text x="{left-10}" y="{y+17}" class="lab" text-anchor="end">{lab}</text>')
+        o.append(f'<rect x="{left}" y="{y+4}" width="{w-left-right}" height="18" class="trk"/>')
+        v = L[k]; i = 0
+        while i < n:
+            j = i
+            while j < n and v[j] == v[i]:
+                j += 1
+            val = v[i]
+            if k == "state":
+                cls = {-1: "ign", 0: "r0", 1: "s1", 2: "s4", 3: "s2"}[val]
+                tip = "忽略（不确定）" if val < 0 else ROD_NAMES[val]
+                o.append(f'<rect x="{X(i):.1f}" y="{y+4}" width="{X(j)-X(i):.1f}" height="18" class="{cls}"><title>{tip}：{i/5:.1f}–{j/5:.1f} s</title></rect>')
+                if X(j) - X(i) > 34 and val >= 0:
+                    o.append(f'<text x="{(X(i)+X(j))/2:.1f}" y="{y+17}" class="inlab" text-anchor="middle">{ROD_NAMES[val]}</text>')
+            elif k == "bite":
+                if val == 1:
+                    o.append(f'<rect x="{X(i):.1f}" y="{y+4}" width="{X(j)-X(i):.1f}" height="18" class="pos"><title>咬钩正例：{i/5:.1f}–{j/5:.1f} s</title></rect>')
+                elif val == 0:
+                    o.append(f'<rect x="{X(i):.1f}" y="{y+4}" width="{X(j)-X(i):.1f}" height="18" class="neg"><title>咬钩负例（等待中）</title></rect>')
+            elif val:
+                o.append(f'<rect x="{X(i):.1f}" y="{y+4}" width="{max(X(j)-X(i),1.5):.1f}" height="18" class="on"><title>{lab}：{i/5:.1f}–{j/5:.1f} s</title></rect>')
+            i = j
+    ya = top + 3 * rh + 6
+    o.append(f'<line x1="{left}" y1="{ya}" x2="{w-right}" y2="{ya}" class="grid"/><text x="{left-10}" y="{ya+4}" class="tick" text-anchor="end">↓ 自动生成</text>')
+    yb = top + rh * len(rows) + 20 + 6
+    for t in range(0, n // 5 + 1, 10):
+        o.append(f'<text x="{X(t*5):.1f}" y="{yb+14}" class="tick" text-anchor="middle">{t}</text>')
+    o.append(f'<text x="{(left+w-right)/2:.1f}" y="{yb+32}" class="tick" text-anchor="middle">时间（秒）</text></svg>')
+    legend = ('<div class="legend">' + "".join(f'<span><i class="sw {c}"></i>{t}</span>' for c, t in
+              (("r0", "收回"), ("s1", "瞄准"), ("s4", "等待"), ("s2", "拉鱼"), ("ign", "忽略（不确定）"), ("pos", "咬钩正例"), ("neg", "咬钩负例"))) + "</div>")
+    return legend + "".join(o)
+
+
+def patrol_la_chart():
+    P = D["patrol_la"]; dx, la = P["dx"][:52], P["la"][:52]
+    n = len(dx); w, h, left, right, top, bot = 760, 250, 56, 16, 14, 40
+    vmax = 330
+    X = lambda i: left + (w - left - right) * (i + 0.5) / n
+    Y = lambda v: top + (h - top - bot) * (1 - (v + vmax) / (2 * vmax))
+    o = [f'<svg viewBox="0 0 {w} {h}" role="img" aria-label="巡岛前瞻标签" class="chart">']
+    for v in (-300, -150, 0, 150, 300):
+        o.append(f'<line x1="{left}" y1="{Y(v):.1f}" x2="{w-right}" y2="{Y(v):.1f}" class="{"axis" if v == 0 else "grid"}"/><text x="{left-8}" y="{Y(v)+4:.1f}" class="tick" text-anchor="end">{v}</text>')
+    bw = (w - left - right) / n * 0.6
+    for i, v in enumerate(dx):
+        y0, y1 = sorted((Y(0), Y(v)))
+        o.append(f'<rect x="{X(i)-bw/2:.1f}" y="{y0:.1f}" width="{bw:.1f}" height="{max(y1-y0,0.5):.1f}" class="dxbar"><title>第 {i/5:.1f} s 鼠标 dx {v:.0f}</title></rect>')
+    o.append(f'<polyline points="{" ".join(f"{X(i):.1f},{Y(v):.1f}" for i, v in enumerate(la))}" class="l1"/>')
+    for t in range(0, n // 5 + 1, 2):
+        o.append(f'<text x="{X(t*5):.1f}" y="{h-bot+18}" class="tick" text-anchor="middle">{t}</text>')
+    o.append(f'<text x="{(left+w-right)/2:.1f}" y="{h-6}" class="tick" text-anchor="middle">时间（秒）　·　纵轴：水平鼠标位移（像素/步，负 = 左转）</text></svg>')
+    return '<div class="legend"><span><i class="sw grey"></i>当前帧鼠标位移（旧标签）</span><span><i class="ln l1"></i>前瞻标签（v11 起）</span></div>' + "".join(o)
+
+
+def counts_chart():
+    C = D["counts"]
+    rows = [  # head, [(label, value, cls)]
+        ("找鱼（帧）", [("有鱼", C["fish"][0], "s1"), ("无鱼", C["fish"][1], "r0"), ("难负例", 75, "s2")]),
+        ("竿状态（步）", [(ROD_NAMES[k], C["rod"][k], c) for k, c in enumerate(("r0", "s1", "s4", "s2"))]),
+        ("咬钩（步）", [("正例", C["bite"][0], "s2"), ("负例", C["bite"][1], "r0")]),
+        ("红线（拉鱼步）", [("连点", C["line"][0], "s2"), ("长按", C["line"][1], "r0")]),
+        ("钓上计数（步）", [("弹窗", C["catch"][0], "s2"), ("无弹窗", C["catch"][1], "r0")]),
+        ("对话框（张）", [("合成正例", 2913, "s2"), ("原画面", 2913, "r0")]),
+    ]
+    w, left, right, rowh = 760, 130, 16, 44
+    h = 10 + rowh * len(rows)
+    o = [f'<svg viewBox="0 0 {w} {h}" role="img" aria-label="各任务头训练样本构成" class="chart">']
+    for r, (lab, parts) in enumerate(rows):
+        y = 10 + r * rowh; tot = sum(v for _, v, _ in parts); acc = 0
+        o.append(f'<text x="{left-10}" y="{y+18}" class="lab" text-anchor="end">{lab}</text>')
+        for j, (pl, v, cls) in enumerate(parts):
+            x0 = left + (w - left - right) * acc / tot; x1 = left + (w - left - right) * (acc + v) / tot
+            o.append(f'<g><title>{lab} · {pl}：{v}（{v/tot:.0%}）</title><rect x="{x0+(1 if j else 0):.1f}" y="{y+2}" width="{max(x1-x0-(2 if 0<j<len(parts)-1 else 1),0.5):.1f}" height="24" class="{cls}" rx="3"/>')
+            if x1 - x0 > 70:
+                o.append(f'<text x="{(x0+x1)/2:.1f}" y="{y+19}" class="inlab{" dk" if cls == "r0" else ""}" text-anchor="middle">{pl} {v}</text>')
+            o.append("</g>")
+            acc += v
+    o.append("</svg>")
+    return "".join(o)
+
+
 ARCH = """
 <svg viewBox="0 0 900 330" class="diagram" role="img" aria-label="系统架构">
  <defs><marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" class="ah"/></marker></defs>
@@ -306,6 +408,9 @@ figure img{width:100%;border-radius:8px;display:block;border:1px solid var(--lin
 .chart .inlab{fill:#fff;font-size:11.5px;font-weight:600}
 .chart polyline{fill:none;stroke-width:2.2;stroke-linejoin:round}.chart .l1{stroke:var(--s1)}.chart .l2{stroke:var(--s2)}.chart .l3{stroke:var(--s3)}
 .chart .dlab{fill:var(--ink);font-size:12px}.chart .rapid{stroke:var(--red);stroke-width:5;opacity:.35}
+.chart .trk{fill:var(--code)}.chart .on{fill:var(--ink2)}.r0{fill:var(--grey)}.ign{fill:var(--surface);stroke:var(--grey);stroke-dasharray:3 2}
+.chart .pos{fill:var(--red)}.chart .neg{fill:color-mix(in srgb,var(--red) 18%,var(--surface))}.chart .dxbar{fill:var(--grey)}.chart .inlab.dk{fill:var(--ink)}
+.legend .r0,.legend .grey{background:var(--grey)}.legend .ign{background:var(--surface);border:1px dashed var(--grey)}.legend .pos{background:var(--red)}.legend .neg{background:color-mix(in srgb,var(--red) 18%,var(--surface))}
 .s1{fill:var(--s1)}.s2{fill:var(--s2)}.s3{fill:var(--s3)}.s4{fill:var(--s4)}
 .legend{display:flex;flex-wrap:wrap;gap:6px 18px;font-size:13px;color:var(--ink2);margin:6px 0}
 .legend .sw{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:6px;vertical-align:-1px}
@@ -426,7 +531,7 @@ BODY = f"""
 <figure>{pic("line", "红线")}<figcaption>(c) 拉鱼：鱼线变红，红线头触发连点。</figcaption></figure>
 <figure>{pic("dialog", "对话框")}<figcaption>(d) 中断：钓到稀有个体弹出对话框，对话框头识别后单击关闭。</figcaption></figure>
 </div>
-<p class="note"><b>图 3</b>　当前版本实跑录像截图（2026-12-21），叠加了日志中的模型输出。截图中的游戏 UID 已模糊处理。</p>
+<p class="note"><b>图 {fn()}</b>　当前版本实跑录像截图（2026-12-21），叠加了日志中的模型输出。截图中的游戏 UID 已模糊处理。</p>
 
 {h2("io")}
 <h3>截屏</h3>
@@ -486,7 +591,17 @@ BODY = f"""
 <figure>{pic("fish_v2", "雪夜 v2")}<figcaption>(c) 雪夜，v2：白圈处一条鱼，置信度只有 0.28，不够确认。</figcaption></figure>
 <figure>{pic("fish_v4", "雪夜 v4")}<figcaption>(d) 雪夜，v4：同一条鱼 0.66，直接锁定。</figcaption></figure>
 </div>
-<p class="note"><b>图 4</b>　同一片海在不同天气下差异很大；雪夜鱼影与深蓝海水对比度最低，是最难的情况。</p>
+<p class="note"><b>图 {fn()}</b>　同一片海在不同天气下差异很大；雪夜鱼影与深蓝海水对比度最低，是最难的情况。</p>
+<h4>训练样本长什么样</h4>
+<p>下图是 v5 训练集里的真实样本（896×504 输入）。橙色是训练目标热力图：每个伪标签鱼点画一个高斯峰；白圈是「忽略区域」——轨迹太弱、无法确认的检测，这些格子不计损失，既不当鱼也不当背景。</p>
+<div class="g2">
+<figure>{pic("train_fish_0", "三条鱼")}<figcaption>(a) 同一帧三条鱼都被轨迹确认为正例，旁边一个弱检测设为忽略。</figcaption></figure>
+<figure>{pic("train_fish_1", "夜色")}<figcaption>(b) 光线较暗的海面、瞄准中：两条鱼为正例，旁边一个不确定的光点设为忽略。</figcaption></figure>
+<figure>{pic("train_fish_2", "角色身边的鱼")}<figcaption>(c) 紧贴角色、被提示条压着的鱼，靠第二轮高分辨率头补进标签。</figcaption></figure>
+<figure>{pic("train_fish_3", "难负例")}<figcaption>(d) 难负例：正被拉出水的鱼和浮漂。人工核对后标为「不是水中鱼影」，目标全为 0。</figcaption></figure>
+</div>
+<p class="note"><b>图 {fn()}</b>　找鱼头的训练样本与目标热力图。训练集共 {D["counts"]["fish"][0]+D["counts"]["fish"][1]+75} 帧：有鱼 {D["counts"]["fish"][0]} 帧（{D["counts"]["fish"][3]} 个鱼点）、无鱼 {D["counts"]["fish"][1]} 帧、难负例 75 帧，全部没有逐帧人工画框。</p>
+{fig(pic("train_aug", "光照增强"), "光照增强：左上为原图，其余为训练时随机生成的变体（曝光、对比度、伽马、色调、饱和度、模拟雪花噪点）。同一帧每轮都换一种光照，让模型在没录到的天气里也认得鱼。增强在显卡上进行，之后再送进冻结的 DINOv2。", 0)}
 {fig(fish_exam(), "找鱼考卷：4 类天气共 48 条鱼的人工考卷，阈值 0.45 下的命中数，三个版本均无误报。v1 → v2 改为两路轨迹合并的标签，补上角色身边的鱼；v2 → v4 加入雪夜手动钓鱼录像并加光照/天气增强。雪夜考卷与训练录像同一晚录制，雪夜成绩偏乐观。", 5)}
 
 {sub("p-aim")}
@@ -575,6 +690,11 @@ BODY = f"""
     ("候选 + 人工核对", "规则找候选（如白字像素持续 4–6 步），逐个看缩略图确认", "钓上计数、找鱼难负例"),
     ("纠正示范", "Agent 实跑出错处，由人类录一段正确操作补进训练集（DAgger 思路）", "巡岛（码头、悬崖、内陆）"),
 ])}
+<h3>训练数据可视化</h3>
+<p>下面用真实数据展示两种最常用的自动标签，以及各任务头训练样本的构成。</p>
+{fig(oplabel_chart(), "从人类操作自动生成标签（人类钓鱼录像 20261216_225724 的前 60 秒）。上面三行是录到的键鼠操作，下面两行是程序据此生成的标签：第一次按住左键 = 瞄准，松开后无操作 = 等待；再次按下时，若按得久或有连点 = 拉鱼，否则是收竿；中途走动则这一段标成「忽略」。拉鱼前 3 步记为咬钩正例，其余等待步为负例。", 0)}
+{fig(patrol_la_chart(), "巡岛前瞻标签（人类沿岸示范 coast/20261217_175820 的一段）。灰色柱为每一步的鼠标位移，抖动很大，且人在转弯前常先直走；蓝线为未来 1.6 秒的平均位移，提前给出「接下来该往哪转」，也更平滑。", 0)}
+{fig(counts_chart(), f"各任务头的训练样本构成（悬停可看具体数字）。正例普遍很少：咬钩 {D['counts']['bite'][0]} 步对 {D['counts']['bite'][1]} 步、钓上弹窗 {D['counts']['catch'][0]} 对 {D['counts']['catch'][1]}，因此训练时对负例降采样、用 focal loss；对话框正例全部是合成的。竿状态：收回 {D['counts']['rod'][0]}、瞄准 {D['counts']['rod'][1]}、等待 {D['counts']['rod'][2]}、拉鱼 {D['counts']['rod'][3]} 步。", 0)}
 <h3>评估方法</h3>
 <ul>
 <li><b>离线考卷</b>：针对每类问题从录像中截取固定片段，如找鱼的 4 类天气 48 条鱼、巡岛的海角 / 直线海岸 / 内陆 / 普通海岸、俯仰的过平 / 过陡、红线的失败段。每次改动先过考卷。</li>
