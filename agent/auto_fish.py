@@ -124,6 +124,7 @@ def main():
         dialog_head = load_dialog_head(a.dialog_head, dev)
     dialog_hits = 0; total_dialogs = 0
     far_probe = 0; probe_dir = 0x44; probe_y0 = 0.0   # side-step along the shore toward a just-out-of-reach fish
+    hr_prev = None   # last high-res fish hit while aiming (needs 2 frames in a row)
     far_hold = 0   # steps spent standing at the shore waiting for a just-out-of-range fish to swim closer
     fish_roi = tuple(ck_fh.get("roi") or FISH_ROI)
     patrol_fish_roi = (0.04, 0.12, 0.98, 0.72)  # wide peripheral scan so far-right/left fish are never missed!
@@ -271,7 +272,7 @@ def main():
                 mover.clear()
                 mode = "patrol"; fish_win.clear(); align_steps = align_retry = shore_stall = align_lost = 0
                 align_settling = False; far_hold = 0; far_probe = 0
-                cast_steps = aim_seen = aim_miss = aim_stuck = last_live_fish_step = on_target = 0
+                cast_steps = aim_seen = aim_miss = aim_stuck = last_live_fish_step = on_target = 0; hr_prev = None
                 best_dist = 999.0; rapid_active = had_red_line = False; post_fish_dy = 0.0
                 reel_steps = reel_act_steps = reel_idle_steps = hook_hits = catch_hits = patrol_cool = stuck_cnt = escape_left = post_fish_turn = 0
             else:
@@ -331,7 +332,14 @@ def main():
                         total_dialogs += 1; dialog_hits = 0
                         print(f"💬 游戏对话框（新鱼图鉴/剧情，p={p_dlg:.2f}）→ 左键点掉（第 {total_dialogs} 次）")
                         tapper.stop_and_wait(); hands.release_all(); mover.clear()
-                        sendinput.button("left", True); time.sleep(0.10); sendinput.button("left", False)
+                        # The dialog frees the mouse cursor and our camera drags push it to the screen edge:
+                        # run 20261221_015933 clicked at screen (181, 0), outside the game, and lost focus for 11 min.
+                        # Put the cursor on the dialog box inside the game window first.
+                        cl, ct, cr, cb = window.client_rect(hwnd)
+                        sendinput.user32.SetCursorPos(int((cl + cr) / 2), int(ct + (cb - ct) * 0.86))
+                        time.sleep(0.05)
+                        if window.foreground() == hwnd:
+                            sendinput.button("left", True); time.sleep(0.10); sendinput.button("left", False)
                         time.sleep(0.8)
                         stuck_cnt = 0; hist_g.clear(); hist_pg.clear(); next_t = time.perf_counter()
                         log.write(json.dumps({"t": time.time(), "ev": "dialog", "p": round(p_dlg, 3)}) + "\n")
@@ -458,7 +466,7 @@ def main():
                         # Stationary frame right at shoreline: lock exact fish coords and enter closed-loop cast!
                         if fish_conf >= 0.45:
                             target_fx, target_fy = fx, fy
-                        mode = "cast"; align_settling = False
+                        mode = "cast"; align_settling = False; hr_prev = None
                         cast_steps = aim_seen = aim_miss = aim_stuck = last_live_fish_step = on_target = 0; live_aim_d = 9.0
                         best_dist = 999.0; rapid_active = had_red_line = False; post_fish_dy = 0.0
                         print(f"🎯 已贴岸停稳，锁定鱼影 ({target_fx:.2f}, {target_fy:.2f}) → 闭环拖动瞄准圈抛竿")
@@ -559,7 +567,14 @@ def main():
                             hv, hi = loc.flatten().max(0)
                             if float(hv) >= 0.40:
                                 iy, ix = divmod(int(hi), Wh)
-                                fish_conf, fx, fy = float(hv), float(xs_[ix]), float(ys_[iy])
+                                hx, hy = float(xs_[ix]), float(ys_[iy])
+                                # a real fish shows up on consecutive frames; a one-frame blip on the aiming circle /
+                                # ripple does not (run 015933 cast #31 released on empty water after one 0.42 frame)
+                                if hr_prev is not None and np.hypot(hx - hr_prev[0], hy - hr_prev[1]) <= 0.08:
+                                    fish_conf, fx, fy = float(hv), hx, hy
+                                hr_prev = (hx, hy)
+                            else:
+                                hr_prev = None
                         if fish_conf < 0.40:
                             gc, gfx, gfy, _, _ = fish_head.detect_from_grid(grid, fish_roi)
                             if gc >= 0.45:
