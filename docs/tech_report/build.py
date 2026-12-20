@@ -414,6 +414,52 @@ def vfm_grid():
     return head + rows + "</div>"
 
 
+LOOP = """
+<svg viewBox="0 0 900 300" class="diagram" role="img" aria-label="迭代流程">
+ <defs><marker id="ar4" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" class="ah"/></marker></defs>
+ <g class="box"><rect x="10" y="30" width="150" height="70" rx="8"/><text x="85" y="58">① 定义任务</text><text x="85" y="80" class="sm">动作、节拍、状态</text></g>
+ <g class="box"><rect x="190" y="30" width="150" height="70" rx="8"/><text x="265" y="58">② 录人类示范</text><text x="265" y="80" class="sm">画面 + 键鼠，F10 标记</text></g>
+ <g class="box enc"><rect x="370" y="30" width="150" height="70" rx="8"/><text x="445" y="58">③ 对齐 + 提特征</text><text x="445" y="80" class="sm">5 Hz，冻结编码器</text></g>
+ <g class="box head"><rect x="550" y="30" width="150" height="70" rx="8"/><text x="625" y="58">④ 自动标签</text><text x="625" y="80" class="sm">按键反推 / 伪标签 / 合成</text></g>
+ <g class="box head"><rect x="730" y="30" width="160" height="70" rx="8"/><text x="810" y="58">⑤ 训练小头</text><text x="810" y="80" class="sm">几分钟到几十分钟</text></g>
+ <g class="box"><rect x="730" y="190" width="160" height="70" rx="8"/><text x="810" y="218">⑥ 离线考卷</text><text x="810" y="240" class="sm">固定片段，先过再实跑</text></g>
+ <g class="box ctl"><rect x="500" y="190" width="200" height="70" rx="8"/><text x="600" y="218">⑦ 状态机 + 实跑</text><text x="600" y="240" class="sm">Agent 运行时同步录像</text></g>
+ <g class="box ctl"><rect x="250" y="190" width="220" height="70" rx="8"/><text x="360" y="218">⑧ 找失败</text><text x="360" y="240" class="sm">日志对齐录像，逐个看失败处</text></g>
+ <path d="M160,65 H188" class="ln" marker-end="url(#ar4)"/><path d="M340,65 H368" class="ln" marker-end="url(#ar4)"/>
+ <path d="M520,65 H548" class="ln" marker-end="url(#ar4)"/><path d="M700,65 H728" class="ln" marker-end="url(#ar4)"/>
+ <path d="M810,100 V188" class="ln" marker-end="url(#ar4)"/><path d="M730,225 H702" class="ln" marker-end="url(#ar4)"/>
+ <path d="M500,225 H472" class="ln" marker-end="url(#ar4)"/>
+ <path d="M250,225 H140 C110,225 110,170 140,140 L250,108" class="ln dash" marker-end="url(#ar4)"/>
+ <text x="130" y="285" class="sm">补数据：纠正示范、难负例、新场景录像</text>
+ <path d="M360,190 C360,150 550,150 600,102" class="ln dash" marker-end="url(#ar4)"/>
+ <text x="430" y="148" class="sm">改标签</text>
+</svg>"""
+
+
+def head_cards():
+    C = [
+        ("东西在哪", "定位：目标、准星、按钮", "DINOv2 高分辨率特征格 + 2 层卷积热力图头", "伪标签轨迹 + 少量人工核对；弱检测设「忽略」", "找鱼、瞄准圈"),
+        ("现在是什么状态", "离散状态：界面、弹窗、阶段", "DINOv2 特征 + 分类头", "从按键节奏反推；罕见画面用合成", "竿状态、咬钩、对话框、体力、计数"),
+        ("该往哪走 / 转多少", "连续控制：移动、视角", "DINOv2 低分辨率 + 回归头（遮掉界面）", "鼠标位移；用未来 1–2 秒均值作标签", "巡岛转向、俯仰"),
+        ("节奏与时序", "动作时机、连续事件", "V-JEPA 2 多帧特征 + 小网络", "行为克隆（模仿人类按键）", "拉鱼长按 / 松开"),
+        ("细小的颜色差异", "细线、颜色提示", "在 DINOv2 特征旁拼接颜色通道", "同上；DINOv2 对颜色不敏感，需显式补充", "红线连点"),
+    ]
+    out = []
+    for q, sub_, arch, lab, ex in C:
+        out.append(f'<div class="hcard"><div class="hq">{q}</div><div class="hs">{sub_}</div>'
+                   f'<div class="hk">结构</div><div>{arch}</div><div class="hk">标签</div><div>{lab}</div>'
+                   f'<div class="hk">本项目</div><div class="hx">{ex}</div></div>')
+    return '<div class="hcards">' + "".join(out) + "</div>"
+
+
+def budget_chart():
+    C = D["counts"]
+    rows = [("找鱼（有鱼帧）", C["fish"][0], "hl", "伪标签，无人工画框"), ("竿状态（拉鱼步）", C["rod"][3], "hl", "按键反推"),
+            ("对话框（合成正例）", 2913, "hl", "由 1 张截图合成"), ("红线（连点步）", C["line"][0], "hl", "按键反推"),
+            ("咬钩（正例步）", C["bite"][0], "hl", "按键反推"), ("钓上计数（弹窗步）", C["catch"][0], "hl", "候选 + 人工核对")]
+    return hbars([(a, b, c, f"{a}：{b}（{d}）") for a, b, c, d in rows], 7600, ticks=(0, 2000, 4000, 6000), left=190, aria="各任务头正例数量")
+
+
 ARCH = """
 <svg viewBox="0 0 900 330" class="diagram" role="img" aria-label="系统架构">
  <defs><marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" class="ah"/></marker></defs>
@@ -521,6 +567,13 @@ figure img{width:100%;border-radius:8px;display:block;border:1px solid var(--lin
 .vg{display:grid;grid-template-columns:44px repeat(3,1fr);gap:6px;align-items:center;margin:16px 0 0}
 .vg img{width:100%;border-radius:6px;display:block}.vh{font-size:12.5px;color:var(--ink2);text-align:center}.vr{font-size:13px;font-weight:600;text-align:center}
 @media(max-width:720px){.cards{grid-template-columns:1fr}}
+.hcards{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:12px;margin:16px 0}
+.hcard{background:var(--surface);border:1px solid var(--line);border-top:4px solid var(--acc);border-radius:10px;padding:12px 14px;font-size:13.5px;line-height:1.6}
+.hcard .hq{font-weight:700;font-size:15.5px}.hcard .hs{color:var(--ink2);font-size:12.5px;margin-bottom:6px}
+.hcard .hk{color:var(--acc);font-size:12px;font-weight:600;margin-top:6px}.hcard .hx{color:var(--ink2)}
+.steps{counter-reset:st;list-style:none;padding:0}.steps>li{position:relative;padding:4px 0 10px 44px;margin:0}
+.steps>li:before{counter-increment:st;content:counter(st);position:absolute;left:0;top:4px;width:30px;height:30px;border-radius:50%;background:var(--acc);color:#fff;font-weight:700;text-align:center;line-height:30px}
+.check li{list-style:none;margin-left:-22px}.check li:before{content:"✓";color:var(--s3);font-weight:700;margin-right:8px}
 .s1{fill:var(--s1)}.s2{fill:var(--s2)}.s3{fill:var(--s3)}.s4{fill:var(--s4)}
 .legend{display:flex;flex-wrap:wrap;gap:6px 18px;font-size:13px;color:var(--ink2);margin:6px 0}
 .legend .sw{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:6px;vertical-align:-1px}
@@ -558,7 +611,7 @@ TOC = [
     ("perception", "感知模块", [("p-fish", "找鱼"), ("p-aim", "瞄准圈与跟鱼"), ("p-patrol", "巡岛与俯仰"), ("p-rod", "咬钩与竿状态"),
                                ("p-line", "红线连点"), ("p-count", "计数与体力"), ("p-dialog", "对话框"), ("p-reel", "拉鱼策略")]),
     ("control", "控制", []), ("data", "数据与标签", []), ("results", "实验结果", []), ("ablation", "关键改动对照", []),
-    ("perf", "实时性能", []), ("failures", "失败案例分析", []), ("limits", "局限与讨论", []), ("repro", "代码与复现", []),
+    ("perf", "实时性能", []), ("failures", "失败案例分析", []), ("guide", "迁移到新游戏：方法指南", []), ("limits", "局限与讨论", []), ("repro", "代码与复现", []),
     ("appendix", "附录", []),
 ]
 
@@ -604,7 +657,7 @@ BODY = f"""
 <div class="meta">VFM Game Agent · Pixel-to-Action Game Control with Frozen Vision Foundation Models<br>运行环境 Windows 11 · RTX 3090 24 GB</div>
 </header>
 
-<div class="abstract"><b>摘要</b>　我们实现了一个只看屏幕画面、只通过键盘鼠标操作的游戏 Agent，在《星布谷地》中自动绕岛巡游、发现鱼、走到岸边、拖动瞄准圈抛竿、起竿并拉鱼。感知由两个冻结的视觉基础模型（Vision Foundation Model，自监督预训练）提供：DINOv2-small 负责空间定位，V-JEPA 2 ViT-L 负责时序理解；其上挂 14 个轻量任务头，用约 15 小时游戏录像训练，标签绝大多数由程序从人类操作中自动反推。控制是一个 5 Hz 的显式状态机。当前版本在 32 分钟实跑中抛竿 67 次、钓上 64 条（96%），每 10 分钟 19.8 条；此前版本完成过 4.4 小时连续运行（404 条）。报告详细介绍每个模块的输入、标签、训练与考卷结果，并如实记录失败的尝试。</div>
+<div class="abstract"><b>摘要</b>　我们实现了一个只看屏幕画面、只通过键盘鼠标操作的游戏 Agent，在《星布谷地》中自动绕岛巡游、发现鱼、走到岸边、拖动瞄准圈抛竿、起竿并拉鱼。感知由两个冻结的视觉基础模型（Vision Foundation Model，自监督预训练）提供：DINOv2-small 负责空间定位，V-JEPA 2 ViT-L 负责时序理解；其上挂 14 个轻量任务头，用约 15 小时游戏录像训练，标签绝大多数由程序从人类操作中自动反推。控制是一个 5 Hz 的显式状态机。当前版本在 32 分钟实跑中抛竿 67 次、钓上 64 条（96%），每 10 分钟 19.8 条；此前版本完成过 4.4 小时连续运行（404 条）。报告详细介绍每个模块的输入、标签、训练与考卷结果，如实记录失败的尝试，并在第 12 节给出把这套方法迁移到其他游戏的完整指南。</div>
 
 <div class="kpis">
 <div class="kpi"><div class="v">19.8</div><div class="k">条 / 10 分钟（当前版本）</div></div>
@@ -628,6 +681,7 @@ BODY = f"""
 <li>一套完整的纯视觉钓鱼 Agent：巡岛、找鱼、贴岸、瞄准、起竿、拉鱼、计数、异常处理。</li>
 <li>一套低成本的数据方法：从人类键鼠操作自动反推标签、前瞻标签、伪标签自训练、合成数据、纠正示范。</li>
 <li>一套可复现的评估流程：离线考卷 + 实跑对照，所有改动有数据、有回退。</li>
+<li>一份迁移指南：流程、选型、数据量与经验清单，用于训练其他游戏的 Agent（第 12 节）。</li>
 </ol>
 
 {h2("overview")}
@@ -858,6 +912,59 @@ BODY = f"""
 <p>让一个头同时输出转向与俯仰并加入俯仰示范后，内陆回海的转向从 +30 降到 +5。拆成两个独立的头后各自恢复，且不增加推理耗时（共用同一份 DINOv2 特征）。</p>
 <h3>案例 6：训练方差</h3>
 <p>同一配方重复训练，内陆回海指标可能是 +41 也可能是 +14。因此每次改动都训练多次、在考卷上挑选，并以实跑结果为最终依据。</p>
+
+{h2("guide")}
+<p>本节写给想用同样方法训练其他游戏 Agent 的读者。核心思路只有一句：<b>编码器不动，只针对新游戏训练很多个小判断头，再用状态机把它们串起来</b>。下面是完整流程、每类问题该用哪种头、需要多少数据，以及我们踩过的坑。</p>
+<h3>完整流程</h3>
+{fig(LOOP, "从零到一个能跑的 Agent 的迭代流程。①–⑤ 只需走一遍；真正花时间的是 ⑥–⑧ 的循环：每次实跑找出失败处，补数据或改标签，过考卷后再实跑。本项目的巡岛头迭代到 v12、找鱼头到 v5，都是这样一轮轮来的。", 0)}
+<ol class="steps">
+<li><b>定义任务、动作与节拍。</b>写下 Agent 需要做的几个阶段（本项目：巡岛 → 对准 → 抛竿 → 拉鱼）、每个阶段要用的按键和鼠标操作，以及每个阶段需要「看懂」什么。决策频率先定 5 Hz：对大多数非竞技游戏足够，且给 DINOv2（约 15 ms）和多个小头留足余量。</li>
+<li><b>录人类示范。</b>录制器同时保存画面与键鼠事件，按键表从录像中自动识别，不需要为新游戏改代码：
+<pre>python -m recorder.record --window "游戏窗口标题" --task 任务名</pre>
+游戏用窗口化或无边框；录制中按 F10 打标记，标出「这里很典型」「这里出错了」。每种情况录几段即可，比录一大段同质内容更有用。</li>
+<li><b>对齐成 5 Hz 训练步。</b>把画面帧和键鼠事件对齐到每 200 ms 一步，得到每步的按键状态、鼠标位移、窗口是否在前台：
+<pre>python -m dataset.build data\recordings\任务名\时间 --hz 5 --size 256</pre></li>
+<li><b>决定每个判断头，并设计自动标签。</b>按下面的「选型」卡片为每个需要看懂的东西选一种头。标签尽量从人的操作中反推（比如「按下某键之前 3 步」= 出现了某个提示），只在必要时人工核对可疑样本。</li>
+<li><b>提特征并训练小头。</b>冻结的 DINOv2 特征提一次就缓存，之后每个头训练几分钟到几十分钟。<code>agent/train_line.py</code>（高分辨率分类头）、<code>agent/fish_hr.py</code>（热力图头、伪标签、光照增强）、<code>agent/vision_nav.py</code>（回归头）可以作为三种头的模板。</li>
+<li><b>做离线考卷。</b>从录像里截取固定片段作为考卷（不参与训练），每种难点一份，比如不同天气、不同地形、曾经出错的片段。每次改动先过考卷，避免「修好一处、坏了另一处」。</li>
+<li><b>写状态机，实跑。</b>状态机只负责「什么时候看哪个头、做什么动作」。实跑时同步开录制器，Agent 的操作也会被录下来，日志与录像可以逐步对齐。</li>
+<li><b>找失败，补数据。</b>每次实跑后逐个看失败处：是看错了（补数据 / 改标签 / 加难负例），还是做错了（补一段人类纠正示范，或改状态机）。不要用调阈值来掩盖看错的问题。</li>
+</ol>
+<h3>选型：要看懂什么，就用哪种头</h3>
+{head_cards()}
+<p class="note">所有头共用同一次 DINOv2 计算：同一分辨率的头再多，每步也只算一次编码器。</p>
+<h3>需要多少数据</h3>
+{fig(budget_chart(), f"本项目各任务头的正例数量。全部来自约 15 小时录像，除钓上计数和找鱼弱轨迹经过人工核对外，没有逐帧人工标注；咬钩只有 {D['counts']['bite'][0]} 个正例步、钓上弹窗 {D['counts']['catch'][0]} 个，就已经能稳定工作。经验上，一个新的判断头先准备几百个正例即可起步，出错后再针对性补。", 0)}
+<ul>
+<li><b>人类示范</b>：本项目人手钓鱼约 28 分钟、沿岸行走和纠正示范若干段即足够起步；之后的大部分数据来自 Agent 自己实跑时的录像。</li>
+<li><b>罕见画面</b>（弹窗、对话框、特殊提示）：不必等它自然出现，截一张图合成到大量普通画面上。</li>
+<li><b>新天气 / 新光照</b>：先用光照增强覆盖，再补少量真实录像。</li>
+</ul>
+<h3>哪些可以直接复用</h3>
+{table(["模块", "新游戏是否可复用", "说明"], [
+    ("录制器 <code>recorder/</code>", "直接复用", "DXGI 截屏 + Raw Input 键鼠，按键表自动识别"),
+    ("对齐 <code>dataset/build.py</code>", "直接复用", "任意 Hz、任意按键"),
+    ("编码器封装 <code>DinoBackbone</code>、<code>agent/encoder.py</code>", "直接复用", "DINOv2 / V-JEPA 2，冻结"),
+    ("显卡预处理 <code>agent/gpu_prep.py</code>", "直接复用", "只需改裁剪框"),
+    ("键鼠输出 <code>agent/sendinput.py</code>", "直接复用", "扫描码 + 相对鼠标位移"),
+    ("光照增强 <code>agent/photo_aug.py</code>", "直接复用", ""),
+    ("三种头的训练脚本", "作为模板修改", "改输入区域、标签规则即可"),
+    ("标签规则", "需要重写", "每个游戏的操作含义不同"),
+    ("状态机 <code>agent/auto_fish.py</code>", "需要重写", "可参考其中的中断、卡住检测、失焦保护"),
+])}
+<h3>经验清单</h3>
+<ul class="check">
+<li>看错了就补数据、改标签，不要调阈值；阈值只在考卷上整体校准一次。</li>
+<li>每次只改一处，先过考卷再实跑；实跑变差立即回退，所有版本留备份。</li>
+<li>标签尽量从人的操作反推；不确定的样本设为「忽略」，不要硬标成正例或负例。</li>
+<li>人的操作有前导（转弯前先直走、起竿前先等），控制类标签用未来 1–2 秒的均值。</li>
+<li>遮掉固定界面区域（任务栏、按钮），否则模型会学到界面而不是场景。</li>
+<li>DINOv2 对颜色不敏感：颜色是关键线索时（红线、颜色提示），显式加颜色通道。</li>
+<li>同一配方多训练几次再挑：训练方差可能比改动带来的差异还大。</li>
+<li>Agent 实跑时一定同步录像，并在日志里记录每步各头的输出，失败才能定位。</li>
+<li>处理好「人会顺手做的事」：弹窗、焦点、光标位置、体力，这些比主流程更容易让 Agent 停摆。</li>
+<li>离线统计的相关不等于因果（见案例 1），任何「看数据觉得会更好」的改动都要实跑验证。</li>
+</ul>
 
 {h2("limits")}
 <ul>
