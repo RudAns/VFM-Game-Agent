@@ -220,7 +220,7 @@ BODY = f"""
 <header>
 <div class="meta">技术报告 · v1.0 · 2026-12-21</div>
 <h1>基于自监督视觉编码器的纯视觉游戏 Agent：《星布谷地》自动钓鱼</h1>
-<div class="meta">项目 jepa-game-agent · 运行环境 Windows 11 / RTX 3090</div>
+<div class="meta">项目 PureSight Agent · 运行环境 Windows 11 / RTX 3090</div>
 </header>
 
 <div class="abstract"><b>摘要</b>　我们实现了一个只看屏幕画面、只通过键盘鼠标操作的游戏 Agent，在《星布谷地》里自动绕岛巡游、发现鱼、走到岸边、拖动瞄准圈抛竿、起竿并拉鱼。感知由两个冻结的自监督视觉编码器（DINOv2-small、V-JEPA 2 ViT-L）提供，上面挂 14 个小型任务头，全部用约 15 小时游戏录像训练，标签绝大多数由程序自动生成。控制是一个 5 Hz 的显式状态机。当前版本在 32 分钟实跑中抛竿 67 次、钓上 64 条（96%），每 10 分钟 19.8 条；此前版本完成过 4.4 小时连续运行（404 条）。</div>
@@ -328,7 +328,7 @@ tools/panel/            本地控制面板（启动、状态、统计）</pre>
 
 page = f"""<!DOCTYPE html>
 <html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>纯视觉游戏 Agent 技术报告</title><style>{CSS}</style></head>
+<title>PureSight Agent 技术报告</title><style>{CSS}</style></head>
 <body><div class="wrap">{BODY}</div></body></html>"""
 
 with open(os.path.join(HERE, "index.html"), "w", encoding="utf-8") as f:
