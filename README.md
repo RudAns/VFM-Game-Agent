@@ -13,6 +13,7 @@
 ![DINOv2](https://img.shields.io/badge/Encoder-DINOv2--small-257de0)
 ![V-JEPA 2](https://img.shields.io/badge/Encoder-V--JEPA%202%20ViT--L-257de0)
 ![Platform](https://img.shields.io/badge/Platform-Windows-0078D6?logo=windows&logoColor=white)
+[![License](https://img.shields.io/badge/License-PolyForm%20Noncommercial-orange)](LICENSE)
 
 <br>
 
@@ -215,6 +216,15 @@ docs/           技术报告、开发日志、操作流程
 | [开发日志](docs/HANDOFF.md) | 每次改动、备份、实跑结论 |
 | [操作流程](docs/操作流程.md) | 一步步的操作说明 |
 | [研究计划](docs/research-plan.md) | 最初的研究计划 |
+
+## 许可证
+
+- 代码与模型：[PolyForm Noncommercial License 1.0.0](LICENSE)——允许学习、研究、个人使用与修改，**禁止商业用途**。
+- 研究报告与文档：[CC BY-NC 4.0](docs/LICENSE-docs.md)。
+- 第三方模型 DINOv2、V-JEPA 2 遵循其各自的原始许可证。
+
+> [!WARNING]
+> 游戏用户协议禁止第三方自动化工具。本项目仅供学习研究，请使用小号，自行承担账号风险。
 
 ## 说明
 
