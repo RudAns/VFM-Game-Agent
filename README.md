@@ -43,6 +43,45 @@
 <tr><td><b>📼&nbsp;数据</b></td><td>训练用的人类示范不到 1 小时（第一版可跑的 Agent 只用了约 20 分钟），标签大多由程序从键鼠操作自动生成；另有约 14 小时 Agent 实跑录像用于调试</td></tr>
 </table>
 
+## 🙏 站在巨人的肩膀上
+
+这个项目能成立，全靠 Meta AI 开源的两个自监督视觉基础模型。我们没有改动、也没有微调它们的任何一个参数，只是在它们输出的特征上接了几个小网络。**向 DINOv2 和 V-JEPA 2 的作者团队致敬。**
+
+<table>
+<tr>
+<td width="50%" valign="top">
+
+### 🦖 DINOv2
+
+**Meta AI · 图像自监督视觉基础模型**
+
+[![Paper](https://img.shields.io/badge/arXiv-2304.07193-b31b1b?logo=arxiv&logoColor=white)](https://arxiv.org/abs/2304.07193)
+[![GitHub](https://img.shields.io/badge/GitHub-facebookresearch%2Fdinov2-181717?logo=github)](https://github.com/facebookresearch/dinov2)
+[![HF](https://img.shields.io/badge/%F0%9F%A4%97-dinov2--small-ffcc4d)](https://huggingface.co/facebook/dinov2-small)
+
+- 本项目使用：`facebook/dinov2-small`（ViT-S/14，约 2200 万参数，冻结）
+- 担任：**空间之眼**。每 14×14 像素一个 384 维特征，11 个空间任务头共享
+- 关键作用：白天、黄昏、夜里、雪夜的画面在它的特征里几乎一样，所以几百个样本就能训出稳定的找鱼、咬钩、红线判断
+
+</td>
+<td width="50%" valign="top">
+
+### 🎬 V-JEPA 2
+
+**Meta FAIR · 视频自监督视觉基础模型（JEPA）**
+
+[![Paper](https://img.shields.io/badge/arXiv-2506.09985-b31b1b?logo=arxiv&logoColor=white)](https://arxiv.org/abs/2506.09985)
+[![GitHub](https://img.shields.io/badge/GitHub-facebookresearch%2Fvjepa2-181717?logo=github)](https://github.com/facebookresearch/vjepa2)
+[![HF](https://img.shields.io/badge/%F0%9F%A4%97-vjepa2--vitl--fpc64--256-ffcc4d)](https://huggingface.co/facebook/vjepa2-vitl-fpc64-256)
+
+- 本项目使用：`facebook/vjepa2-vitl-fpc64-256`（ViT-L，约 3 亿参数，冻结）
+- 担任：**时序之眼**。看最近 16 帧视频，理解动作与变化
+- 关键作用：拉鱼阶段的节奏判断和钓上判定，靠它看懂「鱼在挣扎、线在变化」这类单帧看不出的信息
+
+</td>
+</tr>
+</table>
+
 ## 效果
 
 | 每 10 分钟钓上 | 钓上率 | 最长连续运行 | 决策频率 |
@@ -180,3 +219,28 @@ docs/           技术报告、开发日志、操作流程
 ## 说明
 
 个人研究项目。Agent 只通过屏幕画面和标准键鼠输入与游戏交互，不读取或修改游戏的内存与文件。
+
+## 致谢与引用
+
+本项目的感知能力完全来自 [DINOv2](https://github.com/facebookresearch/dinov2) 与 [V-JEPA 2](https://github.com/facebookresearch/vjepa2)。感谢 Meta AI / FAIR 团队开源模型、代码与论文。如果这个项目对你有帮助，请引用他们的工作：
+
+<details>
+<summary>BibTeX</summary>
+
+```bibtex
+@article{oquab2023dinov2,
+  title   = {DINOv2: Learning Robust Visual Features without Supervision},
+  author  = {Oquab, Maxime and Darcet, Timoth{\'e}e and Moutakanni, Th{\'e}o and others},
+  journal = {Transactions on Machine Learning Research},
+  year    = {2024}
+}
+
+@article{assran2025vjepa2,
+  title   = {V-JEPA 2: Self-Supervised Video Models Enable Understanding, Prediction and Planning},
+  author  = {Assran, Mido and Bardes, Adrien and Fan, David and others},
+  journal = {arXiv preprint arXiv:2506.09985},
+  year    = {2025}
+}
+```
+
+</details>
