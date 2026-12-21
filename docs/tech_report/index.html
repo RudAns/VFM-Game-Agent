@@ -71,6 +71,7 @@ footer{border-top:1px solid var(--border);color:var(--text-muted);font-size:12.5
 h3{font-size:18px;margin:34px 0 8px}
 p{margin:10px 0}
 .callout{background:var(--surface);border:1px solid var(--line);border-left:4px solid var(--s3);border-radius:8px;padding:12px 18px;margin:16px 0}
+.callout.tribute{border-left-color:var(--accent-violet);background:var(--accent-violet-soft)}.callout.warn{border-left-color:var(--accent-gold);background:var(--accent-gold-soft)}
 figure{margin:22px 0}figcaption{color:var(--ink2);font-size:13px;margin-top:8px;line-height:1.6}
 figure img{width:100%;border-radius:8px;display:block;border:1px solid var(--line)}
 .vwrap{position:relative}.vwrap video{width:100%;height:auto;display:block;border-radius:8px;background:#000}
@@ -147,7 +148,7 @@ ul,ol{padding-left:22px}li{margin:4px 0}
 <p class="lede">只看屏幕画面、只用键盘鼠标。两个冻结的视觉基础模型当「眼睛」，14 个轻量任务头做判断，一个 5 Hz 状态机组织动作；训练依赖的人类示范不到 1 小时。第 12、13 节写给想用这套方法开发其他游戏、其他玩法的读者。运行环境 Windows 11 · RTX 3090 24 GB。</p>
 <div class="kpis"><div class="kpi" style="--kc:var(--accent-primary)"><div class="v">19.8</div><div class="k">条 / 10 分钟（当前版本）</div></div><div class="kpi" style="--kc:var(--accent-emerald)"><div class="v">96%</div><div class="k">钓上率（67 竿 64 条）</div></div><div class="kpi" style="--kc:var(--accent-violet)"><div class="v">4.4 h</div><div class="k">最长连续运行（404 条）</div></div><div class="kpi" style="--kc:var(--accent-gold)"><div class="v">200 ms</div><div class="k">步间隔中位数（5 Hz）</div></div></div>
 <div class="abstract"><b>摘要</b>　我们实现了一个只看屏幕画面、只通过键盘鼠标操作的游戏 Agent，在《星布谷地》中自动绕岛巡游、发现鱼、走到岸边、拖动瞄准圈抛竿、起竿并拉鱼。感知由两个冻结的视觉基础模型（Vision Foundation Model，自监督预训练）提供：DINOv2-small 负责空间定位，V-JEPA 2 ViT-L 负责时序理解；其上挂 14 个轻量任务头。训练依赖的人类示范不到 1 小时（第一版可跑的 Agent 只用了约 20 分钟），标签绝大多数由程序从人类操作中自动反推；另有约 14 小时 Agent 自己实跑的录像，用于调试和考卷。控制是一个 5 Hz 的显式状态机。当前版本在 32 分钟实跑中抛竿 67 次、钓上 64 条（96%），每 10 分钟 19.8 条；此前版本完成过 4.4 小时连续运行（404 条）。报告详细介绍每个模块的输入、标签、训练与考卷结果，如实记录失败的尝试，并在第 12、13 节给出把这套方法迁移到其他游戏、开发其他玩法的完整指南与学习流程。</div>
-</header><div class="filter-bar wrap" role="toolbar" aria-label="按部分筛选章节"><button type="button" class="pill on" data-g="全部">全部</button><button type="button" class="pill" data-g="系统">系统</button><button type="button" class="pill" data-g="模块">模块</button><button type="button" class="pill" data-g="数据">数据</button><button type="button" class="pill" data-g="结果">结果</button><button type="button" class="pill" data-g="方法">方法</button><button type="button" class="pill" data-g="其他">其他</button><span class="cnt" id="secCount">显示 16 / 16 章</span></div><div class="layout wrap"><aside><div class="t">目录</div><a href="#intro" data-group="系统">1. 引言</a><a href="#overview" data-group="系统">2. 系统总览</a><a href="#io" data-group="系统">3. 输入、输出与节拍</a><a href="#vfm" data-group="系统">4. 视觉基础模型</a><a href="#perception" data-group="模块">5. 感知模块</a><a class="sub" href="#p-fish" data-group="模块">5.1 找鱼</a><a class="sub" href="#p-aim" data-group="模块">5.2 瞄准圈与跟鱼</a><a class="sub" href="#p-patrol" data-group="模块">5.3 巡岛与俯仰</a><a class="sub" href="#p-rod" data-group="模块">5.4 咬钩与竿状态</a><a class="sub" href="#p-line" data-group="模块">5.5 红线连点</a><a class="sub" href="#p-count" data-group="模块">5.6 计数与体力</a><a class="sub" href="#p-dialog" data-group="模块">5.7 对话框</a><a class="sub" href="#p-reel" data-group="模块">5.8 拉鱼策略</a><a href="#control" data-group="模块">6. 控制</a><a href="#data" data-group="数据">7. 数据与标签</a><a href="#results" data-group="结果">8. 实验结果</a><a href="#ablation" data-group="结果">9. 关键改动对照</a><a href="#perf" data-group="结果">10. 实时性能</a><a href="#failures" data-group="结果">11. 失败案例分析</a><a href="#guide" data-group="方法">12. 迁移到新游戏：方法指南</a><a href="#newplay" data-group="方法">13. 开发新玩法：学习流程</a><a href="#limits" data-group="其他">14. 局限与讨论</a><a href="#repro" data-group="其他">15. 代码与复现</a><a href="#appendix" data-group="其他">16. 附录</a></aside><main><section class="section-card" id="intro" data-group="系统"><div class="sec-head"><div class="sec-num">Section 01 · Introduction</div><h2 class="sec-title">引言</h2><p class="sec-desc">为什么用视觉基础模型做游戏 Agent：背景、目标与约束、主要工作。</p></div>
+</header><div class="filter-bar wrap" role="toolbar" aria-label="按部分筛选章节"><button type="button" class="pill on" data-g="全部">全部</button><button type="button" class="pill" data-g="系统">系统</button><button type="button" class="pill" data-g="模块">模块</button><button type="button" class="pill" data-g="数据">数据</button><button type="button" class="pill" data-g="结果">结果</button><button type="button" class="pill" data-g="方法">方法</button><button type="button" class="pill" data-g="其他">其他</button><span class="cnt" id="secCount">显示 16 / 16 章</span></div><div class="layout wrap"><aside><div class="t">目录</div><a href="#intro" data-group="系统">1. 引言</a><a href="#overview" data-group="系统">2. 系统总览</a><a href="#io" data-group="系统">3. 输入、输出与节拍</a><a href="#vfm" data-group="系统">4. 视觉基础模型</a><a href="#perception" data-group="模块">5. 感知模块</a><a class="sub" href="#p-fish" data-group="模块">5.1 找鱼</a><a class="sub" href="#p-aim" data-group="模块">5.2 瞄准圈与跟鱼</a><a class="sub" href="#p-patrol" data-group="模块">5.3 巡岛与俯仰</a><a class="sub" href="#p-rod" data-group="模块">5.4 咬钩与竿状态</a><a class="sub" href="#p-line" data-group="模块">5.5 红线连点</a><a class="sub" href="#p-count" data-group="模块">5.6 计数与体力</a><a class="sub" href="#p-dialog" data-group="模块">5.7 对话框</a><a class="sub" href="#p-reel" data-group="模块">5.8 拉鱼策略</a><a href="#control" data-group="模块">6. 控制</a><a href="#data" data-group="数据">7. 数据与标签</a><a href="#results" data-group="结果">8. 实验结果</a><a href="#ablation" data-group="结果">9. 关键改动对照</a><a href="#perf" data-group="结果">10. 实时性能</a><a href="#failures" data-group="结果">11. 失败案例分析</a><a href="#guide" data-group="方法">12. 迁移到新游戏：方法指南</a><a href="#newplay" data-group="方法">13. 开发新玩法：学习流程</a><a href="#limits" data-group="其他">14. 局限与讨论</a><a href="#repro" data-group="其他">15. 代码、致谢与许可证</a><a href="#appendix" data-group="其他">16. 附录</a></aside><main><section class="section-card" id="intro" data-group="系统"><div class="sec-head"><div class="sec-num">Section 01 · Introduction</div><h2 class="sec-title">引言</h2><p class="sec-desc">为什么用视觉基础模型做游戏 Agent：背景、目标与约束、主要工作。</p></div>
 <h3>背景</h3>
 <p>让程序像人一样玩游戏，常见做法有三类：读取游戏内存或接口（不通用，也违背「像人一样」）；用多模态大模型看截图做决定（每次推理 1 秒以上，跟不上实时操作，也给不出像素级坐标）；从零训练卷积网络（需要大量人工标注，换天气、换光照容易失效）。本项目探索第四条路：<b>用冻结的视觉基础模型当「眼睛」，只训练很小的任务头</b>，在只有不到 1 小时人类示范的条件下做到实时、稳定的闭环控制。</p>
 <h3>目标与约束</h3>
@@ -213,6 +214,7 @@ ul,ol{padding-left:22px}li{margin:4px 0}
 </ul>
 
 </section><section class="section-card" id="vfm" data-group="系统"><div class="sec-head"><div class="sec-num">Section 04 · Vision Foundation Models</div><h2 class="sec-title">视觉基础模型</h2><p class="sec-desc">DINOv2 与 V-JEPA 2：为什么冻结、模型「眼里」的画面长什么样。</p></div>
+<div class="callout tribute"><b>🙏 致敬：</b>本项目的全部视觉能力都来自 Meta AI / FAIR 开源的两个自监督视觉基础模型——<b><a href="https://github.com/facebookresearch/dinov2">DINOv2</a></b>（Oquab et al., 2023, <a href="https://arxiv.org/abs/2304.07193">arXiv:2304.07193</a>）与 <b><a href="https://github.com/facebookresearch/vjepa2">V-JEPA 2</a></b>（Assran et al., 2025, <a href="https://arxiv.org/abs/2506.09985">arXiv:2506.09985</a>）。我们没有修改或微调它们的任何参数，只是在其特征上接了几个小网络。感谢作者团队开源模型、代码与论文。</div>
 <p>两个编码器只负责「看」，权重全程冻结、从不训练。它们都由 Meta 用自监督方法在海量图片或视频上预训练，不需要人工标注。</p>
 <div class="table-wrap"><table><thead><tr><th class=""></th><th class="">DINOv2-small</th><th class="">V-JEPA 2 ViT-L</th></tr></thead><tbody><tr><td class="">类型</td><td class="">图像 ViT（ViT-S/14）</td><td class="">视频 ViT（ViT-L，16 帧）</td></tr><tr><td class="">参数量</td><td class="">约 2200 万</td><td class="">约 3 亿</td></tr><tr><td class="">自监督目标</td><td class="">自蒸馏：同一张图不同裁剪的特征保持一致</td><td class="">JEPA：由可见部分预测被遮挡部分的特征</td></tr><tr><td class="">擅长</td><td class="">定位：画面里什么东西在哪</td><td class="">时序：动作、变化、事件</td></tr><tr><td class="">本项目输入</td><td class="">896×504 / 448×336 / 224×168 单帧</td><td class="">256px 全图 + 中央裁剪两路，各 16 帧</td></tr><tr><td class="">输出</td><td class="">每个 14×14 像素块一个 384 维特征</td><td class="">时空特征</td></tr><tr><td class="">用于</td><td class="">11 个空间任务头</td><td class="">3 个时序任务头（拉鱼阶段）</td></tr><tr><td class="">单次耗时</td><td class="">13–16 ms</td><td class="">约 140 ms</td></tr></tbody></table></div>
 <h3>为什么冻结、为什么只训练小头</h3>
@@ -316,18 +318,18 @@ ul,ol{padding-left:22px}li{margin:4px 0}
 
 </section><section class="section-card" id="control" data-group="模块"><div class="sec-head"><div class="sec-num">Section 06 · Control</div><h2 class="sec-title">控制</h2><p class="sec-desc">5 Hz 显式状态机：巡岛、贴岸、抛竿、拉鱼，以及各种中断与关键参数。</p></div>
 <figure>
-<svg viewBox="0 0 900 250" class="diagram" role="img" aria-label="控制状态机">
+<svg viewBox="0 0 900 270" class="diagram" role="img" aria-label="控制状态机">
  <defs><marker id="ar2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" class="ah"/></marker></defs>
- <g class="box"><rect x="20" y="60" width="150" height="70" rx="35"/><text x="95" y="90">巡岛</text><text x="95" y="110" class="sm">patrol_head + pitch_head</text></g>
- <g class="box"><rect x="250" y="60" width="150" height="70" rx="35"/><text x="325" y="90">贴岸对准</text><text x="325" y="110" class="sm">朝鱼走到水边</text></g>
- <g class="box"><rect x="480" y="60" width="150" height="70" rx="35"/><text x="555" y="90">抛竿瞄准</text><text x="555" y="110" class="sm">闭环拖圈 · 跟鱼</text></g>
- <g class="box"><rect x="710" y="60" width="170" height="70" rx="35"/><text x="795" y="90">等咬钩 / 拉鱼</text><text x="795" y="110" class="sm">起竿 · 红线连点</text></g>
- <path d="M170,95 H248" class="ln" marker-end="url(#ar2)"/><text x="209" y="85" class="sm">发现鱼</text>
- <path d="M400,95 H478" class="ln" marker-end="url(#ar2)"/><text x="439" y="85" class="sm">进入射程</text>
- <path d="M630,95 H708" class="ln" marker-end="url(#ar2)"/><text x="669" y="85" class="sm">圈压中鱼</text>
- <path d="M795,130 C795,200 95,200 95,132" class="ln" marker-end="url(#ar2)"/><text x="445" y="192" class="sm">钓上 / 超时 / 竿已收回 → 左转回海岸继续巡岛</text>
- <path d="M325,60 C325,28 95,28 95,58" class="ln dash" marker-end="url(#ar2)"/><text x="210" y="22" class="sm">鱼太远 / 鱼影消失</text>
- <g class="box int"><rect x="250" y="210" width="400" height="34" rx="6"/><text x="450" y="232" class="sm">任意状态可中断：对话框 → 单击关闭 · 没体力 → 按 Z · 卡住 → 脱困 · 失焦 → 暂停</text></g>
+ <g class="box"><rect x="12" y="60" width="190" height="70" rx="35"/><text x="107" y="90">巡岛</text><text x="107" y="110" class="sm">patrol_head + pitch_head</text></g>
+ <g class="box"><rect x="262" y="60" width="160" height="70" rx="35"/><text x="342" y="90">贴岸对准</text><text x="342" y="110" class="sm">朝鱼走到水边</text></g>
+ <g class="box"><rect x="482" y="60" width="160" height="70" rx="35"/><text x="562" y="90">抛竿瞄准</text><text x="562" y="110" class="sm">闭环拖圈 · 跟鱼</text></g>
+ <g class="box"><rect x="702" y="60" width="186" height="70" rx="35"/><text x="795" y="90">等咬钩 / 拉鱼</text><text x="795" y="110" class="sm">起竿 · 红线连点</text></g>
+ <path d="M202,95 H260" class="ln" marker-end="url(#ar2)"/><text x="231" y="85" class="sm">发现鱼</text>
+ <path d="M422,95 H480" class="ln" marker-end="url(#ar2)"/><text x="451" y="85" class="sm">进入射程</text>
+ <path d="M642,95 H700" class="ln" marker-end="url(#ar2)"/><text x="671" y="85" class="sm">圈压中鱼</text>
+ <path d="M795,130 C795,190 107,190 107,132" class="ln" marker-end="url(#ar2)"/><text x="450" y="200" class="sm">钓上 / 超时 / 竿已收回 → 左转回海岸继续巡岛</text>
+ <path d="M342,60 C342,28 107,28 107,58" class="ln dash" marker-end="url(#ar2)"/><text x="225" y="22" class="sm">鱼太远 / 鱼影消失</text>
+ <g class="box int"><rect x="150" y="222" width="600" height="34" rx="6"/><text x="450" y="244" class="sm">任意状态可中断：对话框 → 单击关闭 · 没体力 → 按 Z · 卡住 → 脱困 · 失焦 → 暂停</text></g>
 </svg><figcaption><b>图 13</b>　控制状态机。实线为正常流程，虚线为放弃路径；底部为可在任意状态触发的中断。</figcaption></figure>
 <h3>各状态</h3>
 <ul>
@@ -543,7 +545,7 @@ ul,ol{padding-left:22px}li{margin:4px 0}
 <li><b>可能的方向</b>：利用已有的「画面 + 键鼠」录像训练动作条件的预测器（世界模型），用于离线试验改动、检测「操作后画面没按预期变化」的各类异常，以及短时规划。</li>
 </ul>
 
-</section><section class="section-card" id="repro" data-group="其他"><div class="sec-head"><div class="sec-num">Section 15 · Code & Reproduction</div><h2 class="sec-title">代码与复现</h2><p class="sec-desc">代码结构与复现步骤。</p></div>
+</section><section class="section-card" id="repro" data-group="其他"><div class="sec-head"><div class="sec-num">Section 15 · Code, Credits & License</div><h2 class="sec-title">代码、致谢与许可证</h2><p class="sec-desc">代码结构与复现步骤、致谢与许可证。</p></div>
 <pre>agent/auto_fish.py      5 Hz 主循环与状态机
 agent/vision_nav.py     DINOv2 封装、找鱼 / 瞄准圈 / 巡岛头与训练
 agent/fish_hr.py        高分辨率找鱼头（伪标签、自训练、增强）
@@ -557,13 +559,33 @@ dataset/                录像 → 5 Hz 训练样本
 tools/panel/            本地控制面板（启动、加载进度、统计）</pre>
 <p>运行：双击 <code>start_panel.bat</code> 打开控制面板，或 <code>python -m agent.auto_fish --window "星布谷地"</code>。模型权重、录像、日志不在仓库中。环境与完整命令见 <code>docs/HANDOFF.md</code>，操作步骤见 <code>docs/操作流程.md</code>。本报告由 <code>docs/tech_report/build.py</code> 生成。</p>
 
+<h3>致谢</h3>
+<p>感谢 Meta AI / FAIR 开源 <a href="https://github.com/facebookresearch/dinov2">DINOv2</a> 与 <a href="https://github.com/facebookresearch/vjepa2">V-JEPA 2</a>。如果本项目对你有帮助，请引用：</p>
+<pre>@article{oquab2023dinov2,
+  title   = {DINOv2: Learning Robust Visual Features without Supervision},
+  author  = {Oquab, Maxime and Darcet, Timoth{\'e}e and Moutakanni, Th{\'e}o and others},
+  journal = {Transactions on Machine Learning Research}, year = {2024}
+}
+@article{assran2025vjepa2,
+  title   = {V-JEPA 2: Self-Supervised Video Models Enable Understanding, Prediction and Planning},
+  author  = {Assran, Mido and Bardes, Adrien and Fan, David and others},
+  journal = {arXiv preprint arXiv:2506.09985}, year = {2025}
+}</pre>
+<h3>许可证</h3>
+<ul>
+<li><b>代码与模型</b>：<a href="https://polyformproject.org/licenses/noncommercial/1.0.0">PolyForm Noncommercial License 1.0.0</a>——允许学习、研究、个人使用与修改，<b>禁止商业用途</b>。</li>
+<li><b>本报告与文档</b>：<a href="https://creativecommons.org/licenses/by-nc/4.0/deed.zh-hans">CC BY-NC 4.0</a>（署名-非商业性使用）。</li>
+<li>第三方模型 DINOv2、V-JEPA 2 遵循其各自的原始许可证。</li>
+</ul>
+<div class="callout warn"><b>⚠ 注意：</b>游戏用户协议禁止第三方自动化工具。本项目仅供学习研究，请使用小号，自行承担账号风险。</div>
+
 </section><section class="section-card" id="appendix" data-group="其他"><div class="sec-head"><div class="sec-num">Section 16 · Appendix</div><h2 class="sec-title">附录</h2><p class="sec-desc">术语表与数据来源。</p></div><details open><summary>展开 / 收起附录</summary>
 <h3>A. 术语</h3>
 <div class="table-wrap"><table><thead><tr><th class="">术语</th><th class="">含义</th></tr></thead><tbody><tr><td class="">视觉基础模型（VFM）</td><td class="">在海量数据上预训练、可迁移到多种下游任务的视觉模型，如 DINOv2、V-JEPA 2</td></tr><tr><td class="">自监督学习</td><td class="">不依赖人工标注，从数据本身构造训练目标（如预测被遮挡部分）</td></tr><tr><td class="">JEPA</td><td class="">联合嵌入预测架构：在特征空间而非像素空间预测被遮挡或未来的内容</td></tr><tr><td class="">冻结（frozen）</td><td class="">预训练模型的权重在本项目中不更新</td></tr><tr><td class="">任务头（head）</td><td class="">接在编码器特征后的小网络，负责一个具体判断</td></tr><tr><td class="">伪标签</td><td class="">由模型自动生成、未经逐个人工标注的标签</td></tr><tr><td class="">行为克隆</td><td class="">直接模仿人类示范中的动作来训练策略</td></tr><tr><td class="">DAgger / 纠正示范</td><td class="">让 Agent 自己运行，在它出错的状态下补充人类的正确操作</td></tr><tr><td class="">每 10 分钟钓上</td><td class="">钓上条数 ÷ 有效运行时间 × 10 分钟；有效时间不含暂停和被挡住的时段</td></tr></tbody></table></div>
 <h3>B. 数据来源</h3>
 <p>实跑统计：<code>logs/autofish_*.jsonl</code>（每步一行，含状态、各模型输出、按键、累计抛竿与钓上）。录像：<code>data/recordings/</code>。离线考卷与评估脚本的结果、每次改动的记录见 <code>docs/HANDOFF.md</code>。</p>
 </details></section></main></div>
-<footer class="wrap">VFM Game Agent 技术报告 · v1.2 · 2026-12-21 · 单文件离线可用（图片、图表与视频均已内嵌）</footer>
+<footer class="wrap">VFM Game Agent 技术报告 · v1.2 · 2026-12-21 · 单文件离线可用（图片、图表与视频均已内嵌）<br>代码与模型 PolyForm Noncommercial 1.0.0 · 报告与文档 CC BY-NC 4.0 · 视觉能力来自 DINOv2 与 V-JEPA 2（Meta AI）</footer>
 <script>{const v=document.getElementById('vid'),b=document.getElementById('playbig');if(v&&b){
 b.addEventListener('click',()=>{v.play().catch(()=>{})});v.addEventListener('play',()=>b.classList.add('hide'));
 v.addEventListener('pause',()=>{if(!v.seeking)b.classList.remove('hide')});v.addEventListener('ended',()=>b.classList.remove('hide'));}}</script><script>{

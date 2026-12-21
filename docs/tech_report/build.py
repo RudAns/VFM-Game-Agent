@@ -608,18 +608,18 @@ ARCH = """
 </svg>"""
 
 FSM = """
-<svg viewBox="0 0 900 250" class="diagram" role="img" aria-label="控制状态机">
+<svg viewBox="0 0 900 270" class="diagram" role="img" aria-label="控制状态机">
  <defs><marker id="ar2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" class="ah"/></marker></defs>
- <g class="box"><rect x="20" y="60" width="150" height="70" rx="35"/><text x="95" y="90">巡岛</text><text x="95" y="110" class="sm">patrol_head + pitch_head</text></g>
- <g class="box"><rect x="250" y="60" width="150" height="70" rx="35"/><text x="325" y="90">贴岸对准</text><text x="325" y="110" class="sm">朝鱼走到水边</text></g>
- <g class="box"><rect x="480" y="60" width="150" height="70" rx="35"/><text x="555" y="90">抛竿瞄准</text><text x="555" y="110" class="sm">闭环拖圈 · 跟鱼</text></g>
- <g class="box"><rect x="710" y="60" width="170" height="70" rx="35"/><text x="795" y="90">等咬钩 / 拉鱼</text><text x="795" y="110" class="sm">起竿 · 红线连点</text></g>
- <path d="M170,95 H248" class="ln" marker-end="url(#ar2)"/><text x="209" y="85" class="sm">发现鱼</text>
- <path d="M400,95 H478" class="ln" marker-end="url(#ar2)"/><text x="439" y="85" class="sm">进入射程</text>
- <path d="M630,95 H708" class="ln" marker-end="url(#ar2)"/><text x="669" y="85" class="sm">圈压中鱼</text>
- <path d="M795,130 C795,200 95,200 95,132" class="ln" marker-end="url(#ar2)"/><text x="445" y="192" class="sm">钓上 / 超时 / 竿已收回 → 左转回海岸继续巡岛</text>
- <path d="M325,60 C325,28 95,28 95,58" class="ln dash" marker-end="url(#ar2)"/><text x="210" y="22" class="sm">鱼太远 / 鱼影消失</text>
- <g class="box int"><rect x="250" y="210" width="400" height="34" rx="6"/><text x="450" y="232" class="sm">任意状态可中断：对话框 → 单击关闭 · 没体力 → 按 Z · 卡住 → 脱困 · 失焦 → 暂停</text></g>
+ <g class="box"><rect x="12" y="60" width="190" height="70" rx="35"/><text x="107" y="90">巡岛</text><text x="107" y="110" class="sm">patrol_head + pitch_head</text></g>
+ <g class="box"><rect x="262" y="60" width="160" height="70" rx="35"/><text x="342" y="90">贴岸对准</text><text x="342" y="110" class="sm">朝鱼走到水边</text></g>
+ <g class="box"><rect x="482" y="60" width="160" height="70" rx="35"/><text x="562" y="90">抛竿瞄准</text><text x="562" y="110" class="sm">闭环拖圈 · 跟鱼</text></g>
+ <g class="box"><rect x="702" y="60" width="186" height="70" rx="35"/><text x="795" y="90">等咬钩 / 拉鱼</text><text x="795" y="110" class="sm">起竿 · 红线连点</text></g>
+ <path d="M202,95 H260" class="ln" marker-end="url(#ar2)"/><text x="231" y="85" class="sm">发现鱼</text>
+ <path d="M422,95 H480" class="ln" marker-end="url(#ar2)"/><text x="451" y="85" class="sm">进入射程</text>
+ <path d="M642,95 H700" class="ln" marker-end="url(#ar2)"/><text x="671" y="85" class="sm">圈压中鱼</text>
+ <path d="M795,130 C795,190 107,190 107,132" class="ln" marker-end="url(#ar2)"/><text x="450" y="200" class="sm">钓上 / 超时 / 竿已收回 → 左转回海岸继续巡岛</text>
+ <path d="M342,60 C342,28 107,28 107,58" class="ln dash" marker-end="url(#ar2)"/><text x="225" y="22" class="sm">鱼太远 / 鱼影消失</text>
+ <g class="box int"><rect x="150" y="222" width="600" height="34" rx="6"/><text x="450" y="244" class="sm">任意状态可中断：对话框 → 单击关闭 · 没体力 → 按 Z · 卡住 → 脱困 · 失焦 → 暂停</text></g>
 </svg>"""
 
 LABELS = """
@@ -710,6 +710,7 @@ footer{border-top:1px solid var(--border);color:var(--text-muted);font-size:12.5
 h3{font-size:18px;margin:34px 0 8px}
 p{margin:10px 0}
 .callout{background:var(--surface);border:1px solid var(--line);border-left:4px solid var(--s3);border-radius:8px;padding:12px 18px;margin:16px 0}
+.callout.tribute{border-left-color:var(--accent-violet);background:var(--accent-violet-soft)}.callout.warn{border-left-color:var(--accent-gold);background:var(--accent-gold-soft)}
 figure{margin:22px 0}figcaption{color:var(--ink2);font-size:13px;margin-top:8px;line-height:1.6}
 figure img{width:100%;border-radius:8px;display:block;border:1px solid var(--line)}
 .vwrap{position:relative}.vwrap video{width:100%;height:auto;display:block;border-radius:8px;background:#000}
@@ -794,7 +795,7 @@ TOC = [
     ("perception", "感知模块", [("p-fish", "找鱼"), ("p-aim", "瞄准圈与跟鱼"), ("p-patrol", "巡岛与俯仰"), ("p-rod", "咬钩与竿状态"),
                                ("p-line", "红线连点"), ("p-count", "计数与体力"), ("p-dialog", "对话框"), ("p-reel", "拉鱼策略")]),
     ("control", "控制", []), ("data", "数据与标签", []), ("results", "实验结果", []), ("ablation", "关键改动对照", []),
-    ("perf", "实时性能", []), ("failures", "失败案例分析", []), ("guide", "迁移到新游戏：方法指南", []), ("newplay", "开发新玩法：学习流程", []), ("limits", "局限与讨论", []), ("repro", "代码与复现", []),
+    ("perf", "实时性能", []), ("failures", "失败案例分析", []), ("guide", "迁移到新游戏：方法指南", []), ("newplay", "开发新玩法：学习流程", []), ("limits", "局限与讨论", []), ("repro", "代码、致谢与许可证", []),
     ("appendix", "附录", []),
 ]
 
@@ -898,6 +899,7 @@ BODY = f"""
 </ul>
 
 {h2("vfm")}
+<div class="callout tribute"><b>🙏 致敬：</b>本项目的全部视觉能力都来自 Meta AI / FAIR 开源的两个自监督视觉基础模型——<b><a href="https://github.com/facebookresearch/dinov2">DINOv2</a></b>（Oquab et al., 2023, <a href="https://arxiv.org/abs/2304.07193">arXiv:2304.07193</a>）与 <b><a href="https://github.com/facebookresearch/vjepa2">V-JEPA 2</a></b>（Assran et al., 2025, <a href="https://arxiv.org/abs/2506.09985">arXiv:2506.09985</a>）。我们没有修改或微调它们的任何参数，只是在其特征上接了几个小网络。感谢作者团队开源模型、代码与论文。</div>
 <p>两个编码器只负责「看」，权重全程冻结、从不训练。它们都由 Meta 用自监督方法在海量图片或视频上预训练，不需要人工标注。</p>
 {table(["", "DINOv2-small", "V-JEPA 2 ViT-L"], [
     ("类型", "图像 ViT（ViT-S/14）", "视频 ViT（ViT-L，16 帧）"),
@@ -1239,6 +1241,26 @@ dataset/                录像 → 5 Hz 训练样本
 tools/panel/            本地控制面板（启动、加载进度、统计）</pre>
 <p>运行：双击 <code>start_panel.bat</code> 打开控制面板，或 <code>python -m agent.auto_fish --window "星布谷地"</code>。模型权重、录像、日志不在仓库中。环境与完整命令见 <code>docs/HANDOFF.md</code>，操作步骤见 <code>docs/操作流程.md</code>。本报告由 <code>docs/tech_report/build.py</code> 生成。</p>
 
+<h3>致谢</h3>
+<p>感谢 Meta AI / FAIR 开源 <a href="https://github.com/facebookresearch/dinov2">DINOv2</a> 与 <a href="https://github.com/facebookresearch/vjepa2">V-JEPA 2</a>。如果本项目对你有帮助，请引用：</p>
+<pre>@article{{oquab2023dinov2,
+  title   = {{DINOv2: Learning Robust Visual Features without Supervision}},
+  author  = {{Oquab, Maxime and Darcet, Timoth{{\\'e}}e and Moutakanni, Th{{\\'e}}o and others}},
+  journal = {{Transactions on Machine Learning Research}}, year = {{2024}}
+}}
+@article{{assran2025vjepa2,
+  title   = {{V-JEPA 2: Self-Supervised Video Models Enable Understanding, Prediction and Planning}},
+  author  = {{Assran, Mido and Bardes, Adrien and Fan, David and others}},
+  journal = {{arXiv preprint arXiv:2506.09985}}, year = {{2025}}
+}}</pre>
+<h3>许可证</h3>
+<ul>
+<li><b>代码与模型</b>：<a href="https://polyformproject.org/licenses/noncommercial/1.0.0">PolyForm Noncommercial License 1.0.0</a>——允许学习、研究、个人使用与修改，<b>禁止商业用途</b>。</li>
+<li><b>本报告与文档</b>：<a href="https://creativecommons.org/licenses/by-nc/4.0/deed.zh-hans">CC BY-NC 4.0</a>（署名-非商业性使用）。</li>
+<li>第三方模型 DINOv2、V-JEPA 2 遵循其各自的原始许可证。</li>
+</ul>
+<div class="callout warn"><b>⚠ 注意：</b>游戏用户协议禁止第三方自动化工具。本项目仅供学习研究，请使用小号，自行承担账号风险。</div>
+
 {h2("appendix")}
 <h3>A. 术语</h3>
 {table(["术语", "含义"], [
@@ -1273,7 +1295,7 @@ SEC_META = {
     "guide": ("方法", "Transfer Guide", "把这套方法迁移到其他游戏：完整流程、选型、数据量与复用清单。"),
     "newplay": ("方法", "New Gameplay Playbook", "开发一个新玩法时按什么顺序推进：五个阶段、拆解表、录制计划与过关标准。"),
     "limits": ("其他", "Limitations", "目前做不到的事，以及值得讨论的问题。"),
-    "repro": ("其他", "Code & Reproduction", "代码结构与复现步骤。"),
+    "repro": ("其他", "Code, Credits & License", "代码结构与复现步骤、致谢与许可证。"),
     "appendix": ("其他", "Appendix", "术语表与数据来源。"),
 }
 GROUPS = ["全部", "系统", "模块", "数据", "结果", "方法", "其他"]
@@ -1354,7 +1376,7 @@ page = f"""<!DOCTYPE html>
 <html lang="zh-CN" data-theme="light"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>VFM Game Agent 技术报告</title><script>try{{document.documentElement.setAttribute("data-theme",localStorage.getItem("vfm-theme")||(matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light"))}}catch(e){{}}</script><style>{CSS}</style></head>
 <body id="top">{TOPNAV}{HERO}{FILTER}<div class="layout wrap"><aside>{aside}</aside><main>{MAIN}</main></div>
-<footer class="wrap">VFM Game Agent 技术报告 · v1.2 · 2026-12-21 · 单文件离线可用（图片、图表与视频均已内嵌）</footer>
+<footer class="wrap">VFM Game Agent 技术报告 · v1.2 · 2026-12-21 · 单文件离线可用（图片、图表与视频均已内嵌）<br>代码与模型 PolyForm Noncommercial 1.0.0 · 报告与文档 CC BY-NC 4.0 · 视觉能力来自 DINOv2 与 V-JEPA 2（Meta AI）</footer>
 {VIDEO_JS}{APP_JS}</body></html>"""
 
 with open(os.path.join(HERE, "index.html"), "w", encoding="utf-8") as f:
