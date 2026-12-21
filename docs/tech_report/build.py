@@ -32,6 +32,25 @@ def fig(body, cap, n=None):
     return f'<figure>{body}<figcaption><b>图 {fn()}</b>　{cap}</figcaption></figure>'
 
 
+def media_b64(name):
+    with open(os.path.join(HERE, "media", name), "rb") as f:
+        return base64.b64encode(f.read()).decode()
+
+
+def video_block():
+    poster = "data:image/jpeg;base64," + media_b64("run_20261217_snow_poster.jpg")
+    src = "data:video/mp4;base64," + media_b64("run_20261217_snow.mp4")
+    return (f'<div class="vwrap"><video id="vid" controls preload="metadata" playsinline poster="{poster}" width="960" height="758">'
+            f'<source src="{src}" type="video/mp4"></video>'
+            '<button type="button" class="playbig" id="playbig" aria-label="播放视频"><svg viewBox="0 0 64 64" aria-hidden="true">'
+            '<path d="M24 17 L50 32 L24 47 Z" fill="currentColor"/></svg><span>播放整局标注视频 · 3:44</span></button></div>')
+
+
+VIDEO_JS = """<script>{const v=document.getElementById('vid'),b=document.getElementById('playbig');if(v&&b){
+b.addEventListener('click',()=>{v.play().catch(()=>{})});v.addEventListener('play',()=>b.classList.add('hide'));
+v.addEventListener('pause',()=>{if(!v.seeking)b.classList.remove('hide')});v.addEventListener('ended',()=>b.classList.remove('hide'));}}</script>"""
+
+
 def pic(name, alt):
     return f'<img src="{img(name)}" alt="{E(alt)}" loading="lazy">'
 
@@ -461,7 +480,7 @@ def budget_chart():
 
 
 HISTORY = [  # day index (0 = 12-16), lane, text
-    (0.3, 0, "录人手钓鱼示范（共 12 段 28 分钟）"),
+    (0.3, 0, "约 20 分钟人类录像 → 第一版可跑：能巡岛、自动钓鱼"),
     (1.0, 1, "端到端模仿：0 条 → 搁置"),
     (1.3, 0, "改为「能跑的程序 + 逐块换成模型」"),
     (1.6, 1, "高分辨率找鱼 / 咬钩 / 红线 / 体力头"),
@@ -503,8 +522,8 @@ def history_chart():
 
 
 STAGES = [
-    ("0", "观察与拆解", "人玩，Agent 不动", "录 20–30 分钟人类正常游玩；把玩法拆成阶段，写下每个阶段要看懂什么、按什么键", "拆解工作表填完；每个阶段至少有几段示范", "人手钓鱼 12 段 28 分钟；统计人类 111 次抛竿，得到瞄准增益和最远射程"),
-    ("1", "跑通一个闭环", "Agent 做完整一轮，可用简单逻辑", "先用最直接的方法串起「发现 → 接近 → 动作 → 确认」，宁可慢、宁可用规则", "无人操作完成一轮，并能重复", "原版 auto_fish 2 分钟 4 竿 4 中；端到端模仿一条没钓上，被放弃"),
+    ("0", "观察与拆解", "人玩，Agent 不动", "录 20–30 分钟人类正常游玩；把玩法拆成阶段，写下每个阶段要看懂什么、按什么键", "拆解工作表填完；每个阶段至少有几段示范", "第一批人类录像约 20 分钟，后来补到人手钓鱼 12 段 28 分钟；统计人类 111 次抛竿，得到瞄准增益和最远射程"),
+    ("1", "跑通一个闭环", "Agent 做完整一轮，可用简单逻辑", "先用最直接的方法串起「发现 → 接近 → 动作 → 确认」，宁可慢、宁可用规则", "无人操作完成一轮，并能重复", "第一版只用约 20 分钟人类录像训练，已能巡岛和自动钓鱼（2 分钟 4 竿 4 中），只是会卡地形、视角处理不好；端到端模仿一条没钓上，被放弃"),
     ("2", "逐块换成模型", "每次只换一块", "按出错频率排序，一次把一块逻辑换成学出来的判断头；离线考卷通过后实跑", "换后实跑不比原来差，否则回退", "找鱼、咬钩、红线、体力、竿状态、计数依次替换；每块都有考卷"),
     ("3", "实跑纠错", "Agent 跑，人只看录像和标记", "Agent 运行时同步录像，人在出错处按 F10；逐个分析失败，补纠正示范或难负例", "考卷上的老问题不复发；每 10 分钟产出稳定上升", "巡岛 v5 → v12，补录约 28 段纠正示范；找鱼 v1 → v5"),
     ("4", "长跑与异常", "Agent 连续数小时无人值守", "处理弹窗、体力、卡住、失焦、光标等「人会顺手做的事」；看长时间统计", "连续数小时不停摆；异常都能自己恢复", "对话框头、卡住检测、失焦保护；4.4 小时连续运行 404 条"),
@@ -551,7 +570,7 @@ FLYWHEEL = """
  <path d="M150,250 C120,220 120,200 125,174" class="ln" marker-end="url(#ar5)"/>
  <path d="M160,110 C220,60 280,45 338,42" class="ln" marker-end="url(#ar5)"/>
  <text x="450" y="160" class="sm">每转一圈：Agent 更强 → 跑得更久 → 录到更多数据</text>
- <text x="450" y="180" class="sm">本项目约 15 小时录像中，14.4 小时来自 Agent 自己实跑</text>
+ <text x="450" y="180" class="sm">约 14 小时 Agent 实跑录像主要用于调试；训练的人类示范不到 1 小时</text>
 </svg>"""
 
 
@@ -647,6 +666,11 @@ th{font-weight:600;color:var(--ink2);font-size:13px;background:var(--code)}
 td.num,th.num{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
 figure{margin:22px 0}figcaption{color:var(--ink2);font-size:13px;margin-top:8px;line-height:1.6}
 figure img{width:100%;border-radius:8px;display:block;border:1px solid var(--line)}
+.vwrap{position:relative}.vwrap video{width:100%;height:auto;display:block;border-radius:8px;background:#000}
+.playbig{position:absolute;left:50%;top:40%;transform:translate(-50%,-50%);display:flex;flex-direction:column;align-items:center;gap:10px;background:none;border:0;cursor:pointer;color:#fff;font:inherit;font-size:15px;font-weight:650;text-shadow:0 1px 6px rgba(0,0,0,.8)}
+.playbig svg{width:96px;height:96px;padding:13px;border-radius:50%;background:rgba(10,34,56,.72);border:3px solid #fff;box-shadow:0 6px 24px rgba(0,0,0,.45);transition:transform .15s,background .15s}
+.playbig:hover svg{transform:scale(1.08);background:var(--acc)}.playbig:focus-visible svg{outline:3px solid var(--s4);outline-offset:4px}.playbig.hide{display:none}
+@media(max-width:600px){.playbig svg{width:64px;height:64px;padding:8px}.playbig span{font-size:12px}}
 .g2{display:grid;grid-template-columns:1fr 1fr;gap:12px;align-items:start}.g2 figure{margin:0}
 .chart,.diagram{width:100%;height:auto;display:block;background:var(--surface);border:1px solid var(--line);border-radius:8px}
 .chart .grid{stroke:var(--line)}.chart .axis{stroke:var(--ink2)}.chart .tick{fill:var(--ink2);font-size:12px}
@@ -755,11 +779,13 @@ abl_tbl = table(["改动", "对比", "指标", "之前", "之后", "结论"],
 param_tbl = table(["参数", "取值", "说明"], [tuple(E(x) for x in r) for r in PARAMS])
 patrol_tbl = table(["版本", "改动", "海角卡住", "直线海岸", "内陆回海", "普通海岸"], [tuple(E(x) for x in r) for r in PATROL], num=(2, 3, 4, 5))
 rec = D["rec"]
-rec_tbl = table(["来源", "段数", "时长", "内容"], [
-    ("Agent 实跑与纠正示范（autobase）", rec["autobase"][0], f'{rec["autobase"][1]:.1f} h', "Agent 自动钓鱼时同步录制；失败处由人类录的绕码头、悬崖转身、俯仰示范"),
-    ("人类钓鱼示范（fishing）", rec["fishing"][0], f'{rec["fishing"][1]*60:.0f} min', "人类手动钓鱼，用于咬钩、红线、拉鱼等头"),
-    ("其他（coast / auto）", rec["coast"][0] + rec["auto"][0], f'{(rec["coast"][1]+rec["auto"][1])*60:.0f} min', "早期沿岸行走与自动录制测试"),
-], num=(1, 2))
+rec_tbl = table(["类别", "来源", "数量", "时长", "用途"], [
+    ("<b>训练用：人类示范</b>", "人手钓鱼（fishing）", f'{rec["fishing"][0]} 段', f'{rec["fishing"][1]*60:.0f} min', "咬钩、红线、竿状态、拉鱼策略等头的主要训练数据；统计瞄准增益与射程"),
+    ("", "沿岸行走（coast）", f'{rec["coast"][0]} 段', f'{rec["coast"][1]*60:.0f} min', "巡岛头的起步数据"),
+    ("", "纠正示范", "约 34 段", "每段 10–30 s", "巡岛约 28 段（码头 11、内陆 7、正对大海 4、直海滩 3、转身 3）+ 俯仰 6 段；Agent 出错后由人从出错处示范"),
+    ("<b>调试用：Agent 实跑</b>", "Agent 自动钓鱼同步录像（autobase）", f'约 {rec["autobase"][0]-34} 段', f'约 {rec["autobase"][1]:.0f} h', "找失败、定位问题（F10 标记）、做离线考卷；少量片段被挑出来做找鱼伪标签、难负例和钓上弹窗候选"),
+    ("", "早期自动录制测试（auto）", f'{rec["auto"][0]} 段', f'{rec["auto"][1]*60:.0f} min', "录制器与流程测试"),
+], num=())
 infer = hbars([("V-JEPA 2 双流编码", 140.3, "warn", "只在拉鱼阶段运行"), ("DINOv2 巡岛 224×168", 15.6, "hl", ""), ("DINOv2 高清 896×504", 15.0, "hl", ""),
                ("显卡预处理（含上传）", 14.0, "", "CPU 版约 36 ms"), ("DINOv2 448×336", 13.3, "hl", ""), ("拉鱼策略", 2.7, "", ""), ("红线头", 1.2, "", ""),
                ("找鱼 / 竿状态 / 咬钩头", 1.0, "", "各约 1 ms")], 160, " ms", ticks=(0, 50, 100, 150), left=210, aria="单次推理耗时")
@@ -772,7 +798,7 @@ BODY = f"""
 <div class="meta">VFM Game Agent · Pixel-to-Action Game Control with Frozen Vision Foundation Models<br>运行环境 Windows 11 · RTX 3090 24 GB</div>
 </header>
 
-<div class="abstract"><b>摘要</b>　我们实现了一个只看屏幕画面、只通过键盘鼠标操作的游戏 Agent，在《星布谷地》中自动绕岛巡游、发现鱼、走到岸边、拖动瞄准圈抛竿、起竿并拉鱼。感知由两个冻结的视觉基础模型（Vision Foundation Model，自监督预训练）提供：DINOv2-small 负责空间定位，V-JEPA 2 ViT-L 负责时序理解；其上挂 14 个轻量任务头，用约 15 小时游戏录像训练，标签绝大多数由程序从人类操作中自动反推。控制是一个 5 Hz 的显式状态机。当前版本在 32 分钟实跑中抛竿 67 次、钓上 64 条（96%），每 10 分钟 19.8 条；此前版本完成过 4.4 小时连续运行（404 条）。报告详细介绍每个模块的输入、标签、训练与考卷结果，如实记录失败的尝试，并在第 12、13 节给出把这套方法迁移到其他游戏、开发其他玩法的完整指南与学习流程。</div>
+<div class="abstract"><b>摘要</b>　我们实现了一个只看屏幕画面、只通过键盘鼠标操作的游戏 Agent，在《星布谷地》中自动绕岛巡游、发现鱼、走到岸边、拖动瞄准圈抛竿、起竿并拉鱼。感知由两个冻结的视觉基础模型（Vision Foundation Model，自监督预训练）提供：DINOv2-small 负责空间定位，V-JEPA 2 ViT-L 负责时序理解；其上挂 14 个轻量任务头。训练依赖的人类示范不到 1 小时（第一版可跑的 Agent 只用了约 20 分钟），标签绝大多数由程序从人类操作中自动反推；另有约 14 小时 Agent 自己实跑的录像，用于调试和考卷。控制是一个 5 Hz 的显式状态机。当前版本在 32 分钟实跑中抛竿 67 次、钓上 64 条（96%），每 10 分钟 19.8 条；此前版本完成过 4.4 小时连续运行（404 条）。报告详细介绍每个模块的输入、标签、训练与考卷结果，如实记录失败的尝试，并在第 12、13 节给出把这套方法迁移到其他游戏、开发其他玩法的完整指南与学习流程。</div>
 
 <div class="kpis">
 <div class="kpi"><div class="v">19.8</div><div class="k">条 / 10 分钟（当前版本）</div></div>
@@ -783,7 +809,7 @@ BODY = f"""
 
 {h2("intro")}
 <h3>背景</h3>
-<p>让程序像人一样玩游戏，常见做法有三类：读取游戏内存或接口（不通用，也违背「像人一样」）；用多模态大模型看截图做决定（每次推理 1 秒以上，跟不上实时操作，也给不出像素级坐标）；从零训练卷积网络（需要大量人工标注，换天气、换光照容易失效）。本项目探索第四条路：<b>用冻结的视觉基础模型当「眼睛」，只训练很小的任务头</b>，在只有十几小时录像的条件下做到实时、稳定的闭环控制。</p>
+<p>让程序像人一样玩游戏，常见做法有三类：读取游戏内存或接口（不通用，也违背「像人一样」）；用多模态大模型看截图做决定（每次推理 1 秒以上，跟不上实时操作，也给不出像素级坐标）；从零训练卷积网络（需要大量人工标注，换天气、换光照容易失效）。本项目探索第四条路：<b>用冻结的视觉基础模型当「眼睛」，只训练很小的任务头</b>，在只有不到 1 小时人类示范的条件下做到实时、稳定的闭环控制。</p>
 <h3>目标与约束</h3>
 <ul>
 <li><b>只看画面</b>：输入只有游戏窗口截屏，不读内存、不读游戏文件、不调用任何接口。</li>
@@ -841,7 +867,7 @@ BODY = f"""
 ])}
 <h3>为什么冻结、为什么只训练小头</h3>
 <ul>
-<li><b>数据少</b>：只有十几小时录像，大部分是同一片海。训练整个编码器容易过拟合，丢掉预训练带来的通用视觉能力（例如对光照、天气的鲁棒性）。</li>
+<li><b>数据少</b>：人类示范不到 1 小时，画面大部分是同一片海。训练整个编码器容易过拟合，丢掉预训练带来的通用视觉能力（例如对光照、天气的鲁棒性）。</li>
 <li><b>共享计算</b>：冻结后同一帧的特征可以被所有任务头共用，每步只算一次 DINOv2。</li>
 <li><b>迭代快</b>：特征可以离线提取并缓存，一个任务头训练只需几分钟到几十分钟，改标签、改结构、重新训练的成本很低。</li>
 </ul>
@@ -966,7 +992,7 @@ BODY = f"""
 <p>录制器每段输出 4 个文件：<code>video.mp4</code>（2560×1600，30 fps，NVENC 硬件编码）、<code>frames.csv</code>（每帧的真实时间戳、窗口是否在前台、光标位置）、<code>input.jsonl</code>（每个键鼠事件，Raw Input 采集，纳秒时间戳）、<code>meta.json</code>（窗口、分辨率、编码等）。Raw Input 也能收到 SendInput 注入的事件，所以 Agent 运行时同步录制，就能得到「Agent 示范」。F10 可在录制中打标记，用于事后定位问题。</p>
 <h3>数据规模</h3>
 {rec_tbl}
-<p class="note">共 84 段、约 15 小时。训练时按 5 Hz 对齐，编码器特征离线提取后缓存。</p>
+<p class="note"><b>训练真正依赖的人类示范不到 1 小时</b>（人手钓鱼 28 分钟、沿岸行走约 2 分钟、纠正示范约 34 段）。<b>第一版能跑起来的 Agent 只用了约 20 分钟人类录像</b>。其余约 14 小时是 Agent 自己实跑时同步录下的，主要用来调试：找失败、定位问题、做考卷。训练时按 5 Hz 对齐，编码器特征离线提取后缓存。</p>
 <h3>标签方法</h3>
 {fig(LABELS, "标签生成流程。绝大多数标签由程序自动生成，人只核对可疑样本；实跑录像回流为新的训练数据。", 9)}
 {table(["方法", "做法", "用于"], [
@@ -991,6 +1017,10 @@ BODY = f"""
 </ul>
 
 {h2("results")}
+<h3>实跑标注视频</h3>
+<p>下面是 12-17 晚一局雪天实跑的完整录像（3 分 44 秒，无人操作）：连续抛竿 9 次、钓上 6 条、全程没卡住。录像和程序日志逐步对齐后渲染：画面上标出找到的鱼和置信度、白色瞄准圈、鼠标拖动方向；下方面板是当前模式、按键和各模型的输出，最底下是整局的找鱼置信度、咬钩概率、红线概率曲线。这是较早的版本（每 10 分钟约 16 条），之后又补了巡岛、跟鱼、计数和对话框等改进，当前版本的成绩见下表。</p>
+{fig(video_block(), "12-17 雪天实跑标注视频（原速，15 fps）。右下角玩家 UID 已打码。", 0)}
+<h3>各局成绩</h3>
 {runs_tbl}
 {fig(bar_chart(), "各局每 10 分钟钓上条数。蓝色为当前版本，浅灰为已回退的实验。只计有效运行时间（不含暂停和被挡住的时段）。", 10)}
 {fig(share_chart(), "各模式时间占比。真正产出鱼的是「等咬钩 / 拉鱼」：当前版本把它提高到 45%；「原地等鱼」实验把时间耗在贴岸对准上（59%）。", 11)}
@@ -1050,7 +1080,7 @@ BODY = f"""
 {head_cards()}
 <p class="note">所有头共用同一次 DINOv2 计算：同一分辨率的头再多，每步也只算一次编码器。</p>
 <h3>需要多少数据</h3>
-{fig(budget_chart(), f"本项目各任务头的正例数量。全部来自约 15 小时录像，除钓上计数和找鱼弱轨迹经过人工核对外，没有逐帧人工标注；咬钩只有 {D['counts']['bite'][0]} 个正例步、钓上弹窗 {D['counts']['catch'][0]} 个，就已经能稳定工作。经验上，一个新的判断头先准备几百个正例即可起步，出错后再针对性补。", 0)}
+{fig(budget_chart(), f"本项目各任务头的正例数量。主要来自不到 1 小时的人类示范（找鱼和钓上计数另从 Agent 实跑录像中挑了片段），除钓上计数和找鱼弱轨迹经过人工核对外，没有逐帧人工标注；咬钩只有 {D['counts']['bite'][0]} 个正例步、钓上弹窗 {D['counts']['catch'][0]} 个，就已经能稳定工作。经验上，一个新的判断头先准备几百个正例即可起步，出错后再针对性补。", 0)}
 <ul>
 <li><b>人类示范</b>：本项目人手钓鱼约 28 分钟、沿岸行走和纠正示范若干段即足够起步；之后的大部分数据来自 Agent 自己实跑时的录像。</li>
 <li><b>罕见画面</b>（弹窗、对话框、特殊提示）：不必等它自然出现，截一张图合成到大量普通画面上。</li>
@@ -1088,6 +1118,7 @@ BODY = f"""
 <h3>钓鱼 Agent 是怎么一步步学会的</h3>
 {fig(history_chart(), "钓鱼 Agent 六天的开发过程。上：各次实跑的每 10 分钟钓上条数（红点为已回退的实验）；下：对应日期的关键改动。最大的转折在第二天：直接用 V-JEPA 2 特征端到端模仿人的全部按键，一条鱼也没钓上；改为「先有一个能跑的程序，再一块一块换成学出来的模型」之后，每一步都能单独验证和回退，效果开始稳定上升。", 0)}
 <div class="callout"><b>最重要的一条经验：</b>不要一开始就训练「看画面直接出全部按键」的端到端模型。数据少的时候它学不会，出了错也不知道是哪里错。先拆成「看懂什么」和「做什么」，每个判断一个小头，再用状态机串起来；等每块都稳定了，才有条件考虑更端到端的做法。</div>
+<div class="callout"><b>起步不需要很多数据：</b>第一版能跑的钓鱼 Agent 只用了约 20 分钟人类录像训练。它已经能自己绕岛巡游、发现鱼并钓上来，只是会卡在一些地形上、视角也处理得不好。之后的进步主要来自「实跑 → 找失败 → 补针对性示范」的循环，全程人类示范加起来也不到 1 小时。</div>
 
 <h3>五个阶段</h3>
 {stage_chart()}
@@ -1184,7 +1215,7 @@ tools/panel/            本地控制面板（启动、加载进度、统计）</
 page = f"""<!DOCTYPE html>
 <html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>VFM Game Agent 技术报告</title><style>{CSS}</style></head>
-<body><div class="layout"><aside>{aside}</aside><main>{BODY}</main></div></body></html>"""
+<body><div class="layout"><aside>{aside}</aside><main>{BODY}</main></div>{VIDEO_JS}</body></html>"""
 
 with open(os.path.join(HERE, "index.html"), "w", encoding="utf-8") as f:
     f.write(page)
