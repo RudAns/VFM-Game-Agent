@@ -6,7 +6,7 @@
 
 **Pixel-to-Action Game Control with Frozen Vision Foundation Models**
 
-冻结的视觉基础模型当「眼睛」，十几个轻量任务头做判断，不到 1 小时人类示范起步，<br>在《星布谷地》里无人值守地巡岛、找鱼、抛竿、拉鱼。
+冻结的视觉基础模型当「眼睛」，14 个轻量任务头做判断，不到 1 小时人类示范起步，<br>在《星布谷地》里无人值守地巡岛、找鱼、抛竿、拉鱼。
 
 ![Python](https://img.shields.io/badge/Python-3.11-3776AB?logo=python&logoColor=white)
 ![PyTorch](https://img.shields.io/badge/PyTorch-CUDA-EE4C2C?logo=pytorch&logoColor=white)
@@ -14,15 +14,17 @@
 ![V-JEPA 2](https://img.shields.io/badge/Encoder-V--JEPA%202%20ViT--L-257de0)
 ![Platform](https://img.shields.io/badge/Platform-Windows-0078D6?logo=windows&logoColor=white)
 
-<img src="docs/assets/demo.gif" width="640" alt="一次完整的钓鱼循环：巡岛、贴岸对准、抛竿瞄准、拉鱼">
+<br>
 
-<sub>一次完整循环（2 倍速）：巡岛发现鱼 → 走到岸边 → 拖动瞄准圈抛竿 → 起竿拉鱼 → 继续巡岛。橙圈 = 检测到的鱼，绿圈 = 瞄准圈。</sub>
+<a href="https://github.com/RudAns/vfm-game-agent/releases/latest/download/VFM-Game-Agent-Technical-Report.html"><img src="docs/assets/report_banner.png" width="860" alt="完整技术报告：16 章、28 张图、实跑标注视频，点击下载"></a>
+
+<sub>📥 点击上图下载完整技术报告（单文件 HTML，约 18 MB，图片和视频已内嵌）。GitHub 不能直接显示 HTML 页面，下载后双击用浏览器打开即可。</sub>
 
 <br><br>
 
-<a href="https://github.com/RudAns/vfm-game-agent/releases/latest/download/VFM-Game-Agent-Technical-Report.html"><img src="https://img.shields.io/badge/%E6%8A%80%E6%9C%AF%E6%8A%A5%E5%91%8A-%E7%82%B9%E5%87%BB%E4%B8%8B%E8%BD%BD%20HTML-257de0?style=for-the-badge" alt="技术报告：点击下载 HTML"></a>
+<img src="docs/assets/demo.gif" width="640" alt="一次完整的钓鱼循环：巡岛、贴岸对准、抛竿瞄准、拉鱼">
 
-<sub>GitHub 不能直接显示 HTML 页面，点击后会下载报告，用浏览器打开即可（单文件，图片已内嵌）。</sub>
+<sub>一次完整循环（2 倍速）：巡岛发现鱼 → 走到岸边 → 拖动瞄准圈抛竿 → 起竿拉鱼 → 继续巡岛。橙圈 = 检测到的鱼，绿圈 = 瞄准圈。</sub>
 
 </div>
 
@@ -49,6 +51,32 @@
 <img src="docs/assets/results.svg" alt="各局每 10 分钟钓上条数">
 
 <sub>各局实跑的每 10 分钟钓上条数（只计有效运行时间）。蓝色为当前版本，浅灰为已回退的实验。当前版本数据来自 2026-12-21 的 32 分钟实跑，最长连续运行为 2026-12-19。</sub>
+
+## 📘 技术报告
+
+**这个仓库最重要的文档是技术报告。** README 只是概览；每个模型怎么训练、数据怎么来、踩过哪些坑，以及怎样把这套方法用到别的游戏、别的玩法上，都在报告里。
+
+<table>
+<tr>
+<td width="50%"><img src="docs/assets/report_vfm.jpg" alt="模型眼里的画面"><br><sub><b>第 4 节 视觉基础模型</b>：DINOv2 特征在四种天气下几乎不变，任务头只需学「哪种特征是鱼」</sub></td>
+<td width="50%"><img src="docs/assets/report_data.jpg" alt="训练数据可视化"><br><sub><b>第 7 节 数据与标签</b>：人类键鼠操作如何自动变成训练标签</sub></td>
+</tr>
+<tr>
+<td><img src="docs/assets/report_guide.jpg" alt="迁移到新游戏"><br><sub><b>第 12 节 迁移到新游戏</b>：8 步流程、选型卡片、数据量参考、复用对照表</sub></td>
+<td><img src="docs/assets/report_stages.jpg" alt="开发新玩法"><br><sub><b>第 13 节 开发新玩法</b>：五个阶段、拆解工作表、录制计划、数据飞轮</sub></td>
+</tr>
+</table>
+
+| 部分 | 章节 | 内容 |
+|---|---|---|
+| 系统 | 1–4 | 背景与约束、系统总览、输入输出与节拍、两个视觉基础模型 |
+| 模块 | 5–6 | 8 类感知模块逐一拆解（输入、标签、训练、考卷、前后对比）；控制状态机与关键参数 |
+| 数据 | 7 | 录像格式、训练示范与调试录像的规模、6 种标签方法、训练数据可视化、评估方法 |
+| 结果 | 8–11 | 实跑标注视频、各局成绩、关键改动对照、实时性能、失败案例分析 |
+| 方法 | 12–13 | **迁移到新游戏的方法指南**、**开发新玩法的学习流程** |
+| 其他 | 14–16 | 局限与讨论、代码与复现、附录（术语表） |
+
+<p align="center"><a href="https://github.com/RudAns/vfm-game-agent/releases/latest/download/VFM-Game-Agent-Technical-Report.html"><img src="https://img.shields.io/badge/%E2%AC%87%20%E4%B8%8B%E8%BD%BD%E5%AE%8C%E6%95%B4%E6%8A%80%E6%9C%AF%E6%8A%A5%E5%91%8A-HTML%20%C2%B7%2018%20MB-ffb020?style=for-the-badge" height="48" alt="下载完整技术报告"></a></p>
 
 ## 系统架构
 
