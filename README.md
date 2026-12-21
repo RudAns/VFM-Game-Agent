@@ -1,10 +1,12 @@
 <div align="center">
 
-# VFM Game Agent - 以《星布谷地》自动钓鱼为例
+# VFM Game Agent
+
+### 只看画面、只用键鼠的游戏 Agent · 《星布谷地》自动钓鱼实践
 
 **Pixel-to-Action Game Control with Frozen Vision Foundation Models**
 
-基于视觉基础模型的游戏 Agent：只看屏幕画面，只用键盘鼠标操作，在《星布谷地》中自动巡岛钓鱼
+冻结的视觉基础模型当「眼睛」，十几个轻量任务头做判断，不到 1 小时人类示范起步，<br>在《星布谷地》里无人值守地巡岛、找鱼、抛竿、拉鱼。
 
 ![Python](https://img.shields.io/badge/Python-3.11-3776AB?logo=python&logoColor=white)
 ![PyTorch](https://img.shields.io/badge/PyTorch-CUDA-EE4C2C?logo=pytorch&logoColor=white)
