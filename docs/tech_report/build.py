@@ -640,34 +640,78 @@ LABELS = """
 
 # ================================================================= CSS
 CSS = """
-:root{--bg:#fbfbfa;--surface:#ffffff;--ink:#1d1d1f;--ink2:#5f6368;--line:#e3e3e0;--acc:#257de0;--acc2:#f47230;--s1:#257de0;--s2:#f47230;--s3:#00b894;--s4:#f2a600;--grey:#a7a7a2;--code:#f3f3f1;--red:#ec4647}
-@media (prefers-color-scheme:dark){:root{--bg:#141414;--surface:#1c1c1c;--ink:#ececec;--ink2:#a0a0a0;--line:#333;--acc:#338ced;--acc2:#e76624;--s1:#338ced;--s2:#e76624;--s3:#00a888;--s4:#d28e05;--grey:#6b6b6b;--code:#242424;--red:#eb6263}}
+:root,[data-theme="light"]{--bg-base:#f4f6f9;--bg-elevated:#e9eef4;--bg-card:#ffffff;--bg-card-hover:#fafcff;--bg-subtle:#dfe6ef;--bg-console:#f7f9fc;--border:rgba(15,23,42,.09);--border-strong:rgba(15,23,42,.18);--text-primary:#0f172a;--text-secondary:#475569;--text-muted:#64748b;
+--accent-primary:#2563eb;--accent-primary-soft:rgba(37,99,235,.10);--accent-gold:#b45309;--accent-gold-soft:rgba(180,83,9,.11);--accent-emerald:#059669;--accent-emerald-soft:rgba(5,150,105,.11);--accent-rose:#e11d48;--accent-rose-soft:rgba(225,29,72,.10);--accent-violet:#7c3aed;--accent-violet-soft:rgba(124,58,237,.10);
+--header-bg:rgba(244,246,249,.88);--shadow-lg:0 12px 32px rgba(15,23,42,.07);--on-accent:#ffffff;--chart-grey:#a7b0bd;--card-glow:var(--accent-primary-soft)}
+[data-theme="dark"]{--bg-base:#0a0d14;--bg-elevated:#111622;--bg-card:#151c2c;--bg-card-hover:#1b2438;--bg-subtle:#1f2940;--bg-console:#0d121d;--border:rgba(255,255,255,.09);--border-strong:rgba(255,255,255,.19);--text-primary:#f1f5f9;--text-secondary:#94a3b8;--text-muted:#64748b;
+--accent-primary:#38bdf8;--accent-primary-soft:rgba(56,189,248,.14);--accent-gold:#f59e0b;--accent-gold-soft:rgba(245,158,11,.15);--accent-emerald:#10b981;--accent-emerald-soft:rgba(16,185,129,.15);--accent-rose:#f43f5e;--accent-rose-soft:rgba(244,63,94,.15);--accent-violet:#a78bfa;--accent-violet-soft:rgba(167,139,250,.15);
+--header-bg:rgba(10,13,20,.88);--shadow-lg:0 20px 48px rgba(0,0,0,.50);--on-accent:#0a0d14;--chart-grey:#4b5568}
+:root{--bg:var(--bg-base);--surface:var(--bg-console);--ink:var(--text-primary);--ink2:var(--text-secondary);--line:var(--border);--acc:var(--accent-primary);--acc2:var(--accent-gold);--s1:var(--accent-primary);--s2:var(--accent-gold);--s3:var(--accent-emerald);--s4:var(--accent-violet);--grey:var(--chart-grey);--code:var(--bg-elevated);--red:var(--accent-rose);
+--f-sans:"PingFang SC","Microsoft YaHei UI","Segoe UI",system-ui,sans-serif;--f-serif:"Noto Serif SC","Source Han Serif SC","Songti SC",Georgia,serif;--f-mono:"JetBrains Mono","Cascadia Code",Consolas,monospace}
+*{box-sizing:border-box}html{scroll-behavior:smooth;scroll-padding-top:76px}
+body{margin:0;background:var(--bg-base);color:var(--text-primary);font:15px/1.72 var(--f-sans);transition:background .15s,color .15s}
+a{color:var(--accent-primary)}
+.top-nav{position:sticky;top:0;z-index:50;background:var(--header-bg);backdrop-filter:blur(14px) saturate(1.4);-webkit-backdrop-filter:blur(14px) saturate(1.4);border-bottom:1px solid var(--border)}
+.top-nav .in{max-width:1240px;margin:0 auto;padding:0 24px;height:58px;display:flex;align-items:center;gap:22px}
+.brand{font-weight:800;color:var(--text-primary);text-decoration:none;display:flex;align-items:center;gap:9px;white-space:nowrap}
+.brand .no{font:600 11.5px var(--f-mono);color:var(--accent-primary);background:var(--accent-primary-soft);border-radius:999px;padding:2px 9px}
+.top-nav nav{display:flex;gap:4px;flex:1;overflow-x:auto}.top-nav nav a{color:var(--text-secondary);text-decoration:none;font-size:13.5px;padding:6px 10px;border-radius:8px;white-space:nowrap}
+.top-nav nav a:hover{color:var(--text-primary);background:var(--bg-elevated)}
+.theme-btn{font:inherit;font-size:13px;color:var(--text-primary);background:var(--bg-card);border:1px solid var(--border-strong);border-radius:10px;padding:6px 12px;cursor:pointer;white-space:nowrap}
+.theme-btn:active,.pill:active{transform:scale(.97)}
+#scrollProgress{position:absolute;left:0;bottom:-1px;height:2px;width:0;background:linear-gradient(90deg,var(--accent-primary),var(--accent-violet),var(--accent-emerald))}
+.wrap{max-width:1240px;margin:0 auto;padding:0 24px}
+.hero{position:relative;padding:58px 24px 34px}
+body{overflow-x:hidden}
+.hero:before{content:"";position:absolute;left:-30vw;right:-30vw;top:-160px;height:620px;background:radial-gradient(640px 320px at 38% 40%,var(--accent-primary-soft),transparent 70%),radial-gradient(560px 300px at 68% 20%,var(--accent-violet-soft),transparent 70%);pointer-events:none}
+.hero>*{position:relative}
+.eyebrow{display:inline-block;font:600 12px var(--f-mono);letter-spacing:.12em;color:var(--accent-primary);background:var(--accent-primary-soft);border:1px solid var(--border);border-radius:999px;padding:4px 14px}
+.hero h1{font-family:var(--f-serif);font-size:clamp(28px,4.2vw,48px);line-height:1.22;margin:18px 0 10px;letter-spacing:.01em}
+.hero h1 .hl{color:var(--accent-primary)}
+.hero .sub{font-size:16px;color:var(--text-secondary);margin:0 0 14px}
+.hero .lede{max-width:860px;color:var(--text-secondary);font-size:15.5px}
+.kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin:26px 0 0}
+.kpi{background:var(--bg-card);border:1px solid var(--border);border-radius:14px;padding:16px 20px;box-shadow:var(--shadow-lg);border-left:4px solid var(--kc,var(--accent-primary))}
+.kpi .v{font:700 30px/1.2 var(--f-mono);color:var(--kc,var(--accent-primary))}.kpi .k{color:var(--text-secondary);font-size:13px;margin-top:4px}
+.abstract{background:var(--bg-card);border:1px solid var(--border);border-left:4px solid var(--accent-primary);border-radius:14px;padding:18px 24px;margin:22px 0 0;box-shadow:var(--shadow-lg)}
+.filter-bar{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:26px auto 18px}
+.pill{font:inherit;font-size:13px;color:var(--text-secondary);background:var(--bg-card);border:1px solid var(--border-strong);border-radius:999px;padding:5px 14px;cursor:pointer;transition:all .12s}
+.pill.on{color:var(--on-accent);background:var(--accent-primary);border-color:var(--accent-primary)}
+.filter-bar .cnt{margin-left:auto;font:12.5px var(--f-mono);color:var(--text-muted)}
+.layout{display:grid;grid-template-columns:220px minmax(0,1fr);gap:26px;align-items:start;padding-bottom:70px}
+aside{position:sticky;top:74px;max-height:calc(100vh - 90px);overflow:auto;font-size:13px;background:var(--bg-card);border:1px solid var(--border);border-radius:14px;padding:16px 14px}
+aside a{display:block;color:var(--text-secondary);text-decoration:none;padding:3px 6px;border-radius:6px;line-height:1.45}aside a:hover{color:var(--accent-primary);background:var(--accent-primary-soft)}aside a.sub{padding-left:18px;font-size:12px}
+aside a.hide{display:none}aside .t{font-weight:700;color:var(--text-primary);margin:0 0 8px 6px}
+main{min-width:0}
+.section-card{background:var(--bg-card);border:1px solid var(--border);border-radius:20px;padding:24px 30px 30px;margin:0 0 22px;box-shadow:var(--shadow-lg);position:relative;overflow:hidden}
+.section-card.hide{display:none}
+.sec-head{margin:-24px -30px 18px;padding:24px 30px 18px;background:linear-gradient(135deg,var(--card-glow),transparent 65%);border-bottom:1px solid var(--border)}
+.sec-num{font:600 11.5px var(--f-mono);letter-spacing:.14em;color:var(--accent-primary);text-transform:uppercase}
+.sec-title{font-size:clamp(23px,3vw,33px);line-height:1.3;margin:6px 0 6px;font-weight:800}
+.sec-desc{max-width:860px;color:var(--text-secondary);margin:0}
+h3{font-size:18px;margin:30px 0 8px;padding-left:12px;border-left:3px solid var(--accent-primary)}
+.table-wrap{overflow-x:auto;margin:12px 0;border:1px solid var(--border);border-radius:12px}
+table{width:100%;border-collapse:collapse;font-size:14px;background:var(--bg-card)}
+th,td{border-bottom:1px solid var(--border);padding:9px 12px;text-align:left;vertical-align:top}
+tr:last-child td{border-bottom:0}tbody tr:hover td{background:var(--bg-card-hover)}
+th{font-weight:600;color:var(--text-secondary);font-size:12.5px;letter-spacing:.04em;text-transform:uppercase;background:var(--bg-elevated)}
+td.num,th.num{text-align:right;font-family:var(--f-mono);white-space:nowrap}
+main figure img,.vg img{cursor:zoom-in}
+.lightbox{position:fixed;inset:0;z-index:100;background:rgba(5,8,14,.86);display:none;align-items:center;justify-content:center;padding:30px;cursor:zoom-out}
+.lightbox.on{display:flex}.lightbox img{max-width:96vw;max-height:92vh;border-radius:10px;box-shadow:0 20px 60px rgba(0,0,0,.6)}
+details{background:var(--bg-console);border:1px solid var(--border);border-radius:12px;padding:10px 16px;margin:12px 0}details summary{cursor:pointer;font-weight:650}
+footer{border-top:1px solid var(--border);color:var(--text-muted);font-size:12.5px;padding:22px 0 40px;text-align:center}
+@media(max-width:980px){.layout{grid-template-columns:1fr}aside{display:none}.top-nav nav{display:none}}
+@media(max-width:720px){.kpis{grid-template-columns:1fr 1fr}.section-card{padding:18px 16px}.sec-head{margin:-18px -16px 14px;padding:18px 16px 14px}}
+@media print{.top-nav,aside,.filter-bar{display:none}.layout{display:block}figure{break-inside:avoid}.section-card{box-shadow:none}}
 *{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.8 -apple-system,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif}
-.layout{display:grid;grid-template-columns:240px minmax(0,1fr);max-width:1240px;margin:0 auto}
-aside{position:sticky;top:0;height:100vh;overflow:auto;padding:40px 10px 40px 24px;font-size:13.5px;border-right:1px solid var(--line)}
-aside a{display:block;color:var(--ink2);text-decoration:none;padding:3px 0;line-height:1.45}aside a:hover{color:var(--acc)}aside a.sub{padding-left:14px;font-size:12.5px}
-aside .t{font-weight:650;color:var(--ink);margin-bottom:10px}
-main{padding:48px 44px 90px;max-width:980px}
-header .meta{color:var(--ink2);font-size:14px}
-h1{font-size:34px;line-height:1.3;margin:6px 0 10px;letter-spacing:-.01em}
-h2{font-size:24px;margin:64px 0 14px;padding-top:12px;border-top:1px solid var(--line)}
-h2 .n{color:var(--acc);margin-right:10px;font-variant-numeric:tabular-nums}
 h3{font-size:18px;margin:34px 0 8px}
 p{margin:10px 0}
-.abstract{background:var(--surface);border:1px solid var(--line);border-left:4px solid var(--acc);border-radius:8px;padding:18px 22px;margin:22px 0}
-.kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin:22px 0}
-.kpi{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:14px 16px}
-.kpi .v{font-size:30px;font-weight:650;font-variant-numeric:tabular-nums;line-height:1.2}.kpi .k{color:var(--ink2);font-size:13px}
 .callout{background:var(--surface);border:1px solid var(--line);border-left:4px solid var(--s3);border-radius:8px;padding:12px 18px;margin:16px 0}
-table{width:100%;border-collapse:collapse;font-size:14px;margin:12px 0;background:var(--surface)}
-th,td{border-bottom:1px solid var(--line);padding:8px 10px;text-align:left;vertical-align:top}
-th{font-weight:600;color:var(--ink2);font-size:13px;background:var(--code)}
-td.num,th.num{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
 figure{margin:22px 0}figcaption{color:var(--ink2);font-size:13px;margin-top:8px;line-height:1.6}
 figure img{width:100%;border-radius:8px;display:block;border:1px solid var(--line)}
 .vwrap{position:relative}.vwrap video{width:100%;height:auto;display:block;border-radius:8px;background:#000}
-.playbig{position:absolute;left:50%;top:40%;transform:translate(-50%,-50%);display:flex;flex-direction:column;align-items:center;gap:10px;background:none;border:0;cursor:pointer;color:#fff;font:inherit;font-size:15px;font-weight:650;text-shadow:0 1px 6px rgba(0,0,0,.8)}
+.playbig{position:absolute;left:50%;top:40%;transform:translate(-50%,-50%);display:flex;flex-direction:column;align-items:center;gap:10px;background:none;border:0;cursor:pointer;color:var(--on-accent);font:inherit;font-size:15px;font-weight:650;text-shadow:0 1px 6px rgba(0,0,0,.8)}
 .playbig svg{width:96px;height:96px;padding:13px;border-radius:50%;background:rgba(10,34,56,.72);border:3px solid #fff;box-shadow:0 6px 24px rgba(0,0,0,.45);transition:transform .15s,background .15s}
 .playbig:hover svg{transform:scale(1.08);background:var(--acc)}.playbig:focus-visible svg{outline:3px solid var(--s4);outline-offset:4px}.playbig.hide{display:none}
 @media(max-width:600px){.playbig svg{width:64px;height:64px;padding:8px}.playbig span{font-size:12px}}
@@ -703,14 +747,14 @@ figure img{width:100%;border-radius:8px;display:block;border:1px solid var(--lin
 .hcard .hq{font-weight:700;font-size:15.5px}.hcard .hs{color:var(--ink2);font-size:12.5px;margin-bottom:6px}
 .hcard .hk{color:var(--acc);font-size:12px;font-weight:600;margin-top:6px}.hcard .hx{color:var(--ink2)}
 .steps{counter-reset:st;list-style:none;padding:0}.steps>li{position:relative;padding:4px 0 10px 44px;margin:0}
-.steps>li:before{counter-increment:st;content:counter(st);position:absolute;left:0;top:4px;width:30px;height:30px;border-radius:50%;background:var(--acc);color:#fff;font-weight:700;text-align:center;line-height:30px}
+.steps>li:before{counter-increment:st;content:counter(st);position:absolute;left:0;top:4px;width:30px;height:30px;border-radius:50%;background:var(--acc);color:var(--on-accent);font-weight:700;text-align:center;line-height:30px}
 .check li{list-style:none;margin-left:-22px}.check li:before{content:"✓";color:var(--s3);font-weight:700;margin-right:8px}
 .chart .dotbad{fill:var(--red)}
 .hist{display:grid;grid-template-columns:repeat(6,1fr);gap:6px;margin-top:6px}.hist div{background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:6px 8px}.hist p{margin:0 0 6px;font-size:12px;line-height:1.5;padding-left:10px;border-left:3px solid var(--acc)}
 @media(max-width:720px){.hist{grid-template-columns:1fr 1fr}}
 .scards{display:flex;flex-direction:column;gap:10px;margin:16px 0}
 .scard{display:grid;grid-template-columns:48px 1fr;background:var(--surface);border:1px solid var(--line);border-radius:10px;overflow:hidden;font-size:14px}
-.scard .sn{background:var(--acc);color:#fff;font-size:22px;font-weight:700;display:flex;align-items:center;justify-content:center}
+.scard .sn{background:var(--acc);color:var(--on-accent);font-size:22px;font-weight:700;display:flex;align-items:center;justify-content:center}
 .scard .sb{padding:10px 14px;line-height:1.7}.scard .st{font-weight:700;font-size:15.5px}.scard .st span{font-weight:400;color:var(--ink2);font-size:12.5px;margin-left:10px}
 .scard b{color:var(--acc);font-weight:600;font-size:12.5px}.scard .sx{color:var(--ink2)}
 .s1{fill:var(--s1)}.s2{fill:var(--s2)}.s3{fill:var(--s3)}.s4{fill:var(--s4)}
@@ -731,9 +775,7 @@ pre{background:var(--code);padding:14px 16px;border-radius:8px;overflow:auto;fon
 .tag.ok{border-color:var(--s3);color:var(--s3)}
 ul,ol{padding-left:22px}li{margin:4px 0}
 .note{color:var(--ink2);font-size:13px}
-@media(max-width:980px){.layout{grid-template-columns:1fr}aside{display:none}main{padding:32px 20px}}
 @media(max-width:720px){.kpis{grid-template-columns:1fr 1fr}.g2{grid-template-columns:1fr}}
-@media print{aside{display:none}.layout{display:block}body{background:#fff}figure{break-inside:avoid}}
 """
 
 
@@ -757,7 +799,7 @@ TOC = [
 
 def h2(key):
     i = [k for k, _, _ in TOC].index(key)
-    return f'<h2 id="{key}"><span class="n">{i+1}</span>{TOC[i][1]}</h2>'
+    return f'<!--SEC:{key}-->'
 
 
 def sub(key):
@@ -1069,7 +1111,7 @@ BODY = f"""
 <pre>python -m recorder.record --window "游戏窗口标题" --task 任务名</pre>
 游戏用窗口化或无边框；录制中按 F10 打标记，标出「这里很典型」「这里出错了」。每种情况录几段即可，比录一大段同质内容更有用。</li>
 <li><b>对齐成 5 Hz 训练步。</b>把画面帧和键鼠事件对齐到每 200 ms 一步，得到每步的按键状态、鼠标位移、窗口是否在前台：
-<pre>python -m dataset.build data\recordings\任务名\时间 --hz 5 --size 256</pre></li>
+<pre>python -m dataset.build data/recordings/任务名/时间 --hz 5 --size 256</pre></li>
 <li><b>决定每个判断头，并设计自动标签。</b>按下面的「选型」卡片为每个需要看懂的东西选一种头。标签尽量从人的操作中反推（比如「按下某键之前 3 步」= 出现了某个提示），只在必要时人工核对可疑样本。</li>
 <li><b>提特征并训练小头。</b>冻结的 DINOv2 特征提一次就缓存，之后每个头训练几分钟到几十分钟。<code>agent/train_line.py</code>（高分辨率分类头）、<code>agent/fish_hr.py</code>（热力图头、伪标签、光照增强）、<code>agent/vision_nav.py</code>（回归头）可以作为三种头的模板。</li>
 <li><b>做离线考卷。</b>从录像里截取固定片段作为考卷（不参与训练），每种难点一份，比如不同天气、不同地形、曾经出错的片段。每次改动先过考卷，避免「修好一处、坏了另一处」。</li>
@@ -1212,10 +1254,96 @@ tools/panel/            本地控制面板（启动、加载进度、统计）</
 <p>实跑统计：<code>logs/autofish_*.jsonl</code>（每步一行，含状态、各模型输出、按键、累计抛竿与钓上）。录像：<code>data/recordings/</code>。离线考卷与评估脚本的结果、每次改动的记录见 <code>docs/HANDOFF.md</code>。</p>
 """
 
+import re as _re
+
+SEC_META = {
+    "intro": ("系统", "Introduction", "为什么用视觉基础模型做游戏 Agent：背景、目标与约束、主要工作。"),
+    "overview": ("系统", "System Overview", "从截屏到键鼠的一步里发生了什么：整体架构、模块与数据流。"),
+    "io": ("系统", "Input · Output · Timing", "Agent 看什么、按什么、多久做一次决定。"),
+    "vfm": ("系统", "Vision Foundation Models", "DINOv2 与 V-JEPA 2：为什么冻结、模型「眼里」的画面长什么样。"),
+    "perception": ("模块", "Perception Modules", "8 类感知模块逐一拆解：输入、标签来源、训练方法、考卷成绩与前后对比。"),
+    "control": ("模块", "Control", "5 Hz 显式状态机：巡岛、贴岸、抛竿、拉鱼，以及各种中断与关键参数。"),
+    "data": ("数据", "Data & Labels", "录像格式，训练示范与调试录像的规模，标签如何从人类操作中自动生成。"),
+    "results": ("结果", "Results", "实跑标注视频与各局成绩。"),
+    "ablation": ("结果", "Ablations", "每个关键改动上线前后的对照，包括被回退的实验。"),
+    "perf": ("结果", "Real-time Performance", "每步耗时分布与各模型的推理开销。"),
+    "failures": ("结果", "Failure Cases", "真实失败案例：现象、原因与修法。"),
+    "guide": ("方法", "Transfer Guide", "把这套方法迁移到其他游戏：完整流程、选型、数据量与复用清单。"),
+    "newplay": ("方法", "New Gameplay Playbook", "开发一个新玩法时按什么顺序推进：五个阶段、拆解表、录制计划与过关标准。"),
+    "limits": ("其他", "Limitations", "目前做不到的事，以及值得讨论的问题。"),
+    "repro": ("其他", "Code & Reproduction", "代码结构与复现步骤。"),
+    "appendix": ("其他", "Appendix", "术语表与数据来源。"),
+}
+GROUPS = ["全部", "系统", "模块", "数据", "结果", "方法", "其他"]
+
+_body = BODY
+_abs = _re.search(r'<div class="abstract">.*?</div>', _body, _re.S).group(0)
+_body = _re.sub(r'<header>.*?</header>', '', _body, flags=_re.S)
+_body = _body.replace(_abs, '')
+_body = _re.sub(r'<div class="kpis">.*?</div>\s*</div>', '', _body, count=1, flags=_re.S)
+_parts = _re.split(r'<!--SEC:([\w-]+)-->', _body)
+_secs = []
+for n, (key, content) in enumerate(zip(_parts[1::2], _parts[2::2])):
+    g, en, desc = SEC_META[key]
+    title = [t for k, t, _ in TOC if k == key][0]
+    if key == "appendix":
+        content = f'<details open><summary>展开 / 收起附录</summary>{content}</details>'
+    _secs.append(f'<section class="section-card" id="{key}" data-group="{g}"><div class="sec-head">'
+                 f'<div class="sec-num">Section {n+1:02d} · {en}</div><h2 class="sec-title">{title}</h2>'
+                 f'<p class="sec-desc">{desc}</p></div>{content}</section>')
+MAIN = "".join(_secs)
+MAIN = MAIN.replace("<table>", '<div class="table-wrap"><table>').replace("</table>", "</table></div>")
+
+aside = '<div class="t">目录</div>' + "".join(
+    f'<a href="#{k}" data-group="{SEC_META[k][0]}">{i+1}. {t}</a>' + "".join(
+        f'<a class="sub" href="#{sk}" data-group="{SEC_META[k][0]}">{i+1}.{j+1} {st}</a>' for j, (sk, st) in enumerate(subs))
+    for i, (k, t, subs) in enumerate(TOC))
+
+_kc = ["var(--accent-primary)", "var(--accent-emerald)", "var(--accent-violet)", "var(--accent-gold)"]
+_kp = [("19.8", "条 / 10 分钟（当前版本）"), ("96%", "钓上率（67 竿 64 条）"), ("4.4 h", "最长连续运行（404 条）"), ("200 ms", "步间隔中位数（5 Hz）")]
+KPIS = '<div class="kpis">' + "".join(f'<div class="kpi" style="--kc:{c}"><div class="v">{v}</div><div class="k">{k}</div></div>' for c, (v, k) in zip(_kc, _kp)) + '</div>'
+
+HERO = f"""<header class="hero wrap">
+<span class="eyebrow">TECHNICAL REPORT · v1.2 · 2026-12-21</span>
+<h1>基于视觉基础模型的<br><span class="hl">纯视觉游戏 Agent</span></h1>
+<p class="sub">《星布谷地》自动钓鱼 · VFM Game Agent · Pixel-to-Action Game Control with Frozen Vision Foundation Models</p>
+<p class="lede">只看屏幕画面、只用键盘鼠标。两个冻结的视觉基础模型当「眼睛」，14 个轻量任务头做判断，一个 5 Hz 状态机组织动作；训练依赖的人类示范不到 1 小时。第 12、13 节写给想用这套方法开发其他游戏、其他玩法的读者。运行环境 Windows 11 · RTX 3090 24 GB。</p>
+{KPIS}
+{_abs}
+</header>"""
+
+NAV = [("overview", "总览"), ("perception", "感知模块"), ("data", "数据"), ("results", "结果"), ("guide", "迁移指南"), ("newplay", "新玩法")]
+TOPNAV = ('<div class="top-nav"><div class="in"><a class="brand" href="#top">VFM Game Agent <span class="no">技术报告</span></a><nav>'
+          + "".join(f'<a href="#{k}">{t}</a>' for k, t in NAV)
+          + '</nav><button type="button" class="theme-btn" id="themeBtn">🌙 暗夜模式</button></div><div id="scrollProgress"></div></div>')
+FILTER = ('<div class="filter-bar wrap" role="toolbar" aria-label="按部分筛选章节">'
+          + "".join(f'<button type="button" class="pill{" on" if g == "全部" else ""}" data-g="{g}">{g}</button>' for g in GROUPS)
+          + f'<span class="cnt" id="secCount">显示 {len(_secs)} / {len(_secs)} 章</span></div>')
+
+APP_JS = """<script>{
+const root=document.documentElement,btn=document.getElementById('themeBtn');
+const setT=t=>{root.setAttribute('data-theme',t);btn.textContent=t==='dark'?'☀️ 浅色模式':'🌙 暗夜模式';try{localStorage.setItem('vfm-theme',t)}catch(e){}};
+let t0='light';try{t0=localStorage.getItem('vfm-theme')||(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light')}catch(e){}
+setT(t0);btn.addEventListener('click',()=>setT(root.getAttribute('data-theme')==='dark'?'light':'dark'));
+const bar=document.getElementById('scrollProgress');const onS=()=>{const h=document.documentElement;const m=h.scrollHeight-h.clientHeight;bar.style.width=(m>0?h.scrollTop/m*100:0)+'%'};
+addEventListener('scroll',onS,{passive:true});onS();
+const secs=[...document.querySelectorAll('.section-card')],links=[...document.querySelectorAll('aside a')],cnt=document.getElementById('secCount');
+document.querySelectorAll('.pill').forEach(p=>p.addEventListener('click',()=>{const g=p.dataset.g;
+ document.querySelectorAll('.pill').forEach(x=>x.classList.toggle('on',x===p));let n=0;
+ secs.forEach(s=>{const show=g==='全部'||s.dataset.group===g;s.classList.toggle('hide',!show);if(show)n++});
+ links.forEach(a=>a.classList.toggle('hide',!(g==='全部'||a.dataset.group===g)));
+ cnt.textContent='显示 '+n+' / '+secs.length+' 章';const f=secs.find(s=>!s.classList.contains('hide'));if(f)scrollTo({top:document.querySelector('.filter-bar').offsetTop-70})}));
+const lb=document.createElement('div');lb.className='lightbox';lb.setAttribute('role','dialog');lb.setAttribute('aria-label','图片全屏查看');const li=document.createElement('img');lb.appendChild(li);document.body.appendChild(lb);
+document.querySelectorAll('main figure img,.vg img').forEach(im=>im.addEventListener('click',()=>{li.src=im.src;li.alt=im.alt;lb.classList.add('on')}));
+lb.addEventListener('click',()=>lb.classList.remove('on'));addEventListener('keydown',e=>{if(e.key==='Escape')lb.classList.remove('on')});
+}</script>"""
+
 page = f"""<!DOCTYPE html>
-<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>VFM Game Agent 技术报告</title><style>{CSS}</style></head>
-<body><div class="layout"><aside>{aside}</aside><main>{BODY}</main></div>{VIDEO_JS}</body></html>"""
+<html lang="zh-CN" data-theme="light"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>VFM Game Agent 技术报告</title><script>try{{document.documentElement.setAttribute("data-theme",localStorage.getItem("vfm-theme")||(matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light"))}}catch(e){{}}</script><style>{CSS}</style></head>
+<body id="top">{TOPNAV}{HERO}{FILTER}<div class="layout wrap"><aside>{aside}</aside><main>{MAIN}</main></div>
+<footer class="wrap">VFM Game Agent 技术报告 · v1.2 · 2026-12-21 · 单文件离线可用（图片、图表与视频均已内嵌）</footer>
+{VIDEO_JS}{APP_JS}</body></html>"""
 
 with open(os.path.join(HERE, "index.html"), "w", encoding="utf-8") as f:
     f.write(page)
