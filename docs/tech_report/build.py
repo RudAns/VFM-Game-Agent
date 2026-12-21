@@ -3,7 +3,7 @@
     python docs/tech_report/build.py
 
 Numbers come from logs/autofish_*.jsonl (summarised in data.json and the tables below), offline
-evaluation scripts and docs/HANDOFF.md.
+evaluation scripts.
 """
 import base64
 import html
@@ -1059,7 +1059,7 @@ BODY = f"""
 <li><b>离线考卷</b>：针对每类问题从录像中截取固定片段，如找鱼的 4 类天气 48 条鱼、巡岛的海角 / 直线海岸 / 内陆 / 普通海岸、俯仰的过平 / 过陡、红线的失败段。每次改动先过考卷。</li>
 <li><b>留出段</b>：训练时留出整段录像，检查符号一致率等指标，避免同段帧泄漏。</li>
 <li><b>实跑对照</b>：考卷通过后实跑，日志与录像按鼠标按下事件对齐，逐竿核对。主要指标为每 10 分钟钓上条数（不含暂停）和钓上率。</li>
-<li><b>回退原则</b>：实跑变差就回退。所有改动都保留备份，并记录在 <code>docs/HANDOFF.md</code>。</li>
+<li><b>回退原则</b>：实跑变差就回退。所有改动都保留备份和改动记录。</li>
 </ul>
 
 {h2("results")}
@@ -1239,7 +1239,7 @@ agent/sendinput.py      SendInput 键鼠输出
 recorder/               录制器：DXGI 截屏 + Raw Input 键鼠
 dataset/                录像 → 5 Hz 训练样本
 tools/panel/            本地控制面板（启动、加载进度、统计）</pre>
-<p>运行：双击 <code>start_panel.bat</code> 打开控制面板，或 <code>python -m agent.auto_fish --window "星布谷地"</code>。模型权重、录像、日志不在仓库中。环境与完整命令见 <code>docs/HANDOFF.md</code>，操作步骤见 <code>docs/操作流程.md</code>。本报告由 <code>docs/tech_report/build.py</code> 生成。</p>
+<p>运行：双击 <code>start_panel.bat</code> 打开控制面板，或 <code>python -m agent.auto_fish --window "星布谷地"</code>。模型权重、录像、日志不在仓库中。环境、完整命令与操作步骤见 <code>docs/操作流程.md</code>。本报告由 <code>docs/tech_report/build.py</code> 生成。</p>
 
 <h3>致谢</h3>
 <p>感谢 Meta AI / FAIR 开源 <a href="https://github.com/facebookresearch/dinov2">DINOv2</a> 与 <a href="https://github.com/facebookresearch/vjepa2">V-JEPA 2</a>。如果本项目对你有帮助，请引用：</p>
@@ -1275,7 +1275,7 @@ tools/panel/            本地控制面板（启动、加载进度、统计）</
     ("每 10 分钟钓上", "钓上条数 ÷ 有效运行时间 × 10 分钟；有效时间不含暂停和被挡住的时段"),
 ])}
 <h3>B. 数据来源</h3>
-<p>实跑统计：<code>logs/autofish_*.jsonl</code>（每步一行，含状态、各模型输出、按键、累计抛竿与钓上）。录像：<code>data/recordings/</code>。离线考卷与评估脚本的结果、每次改动的记录见 <code>docs/HANDOFF.md</code>。</p>
+<p>实跑统计：<code>logs/autofish_*.jsonl</code>（每步一行，含状态、各模型输出、按键、累计抛竿与钓上）。录像：<code>data/recordings/</code>。离线考卷与评估脚本：<code>tools/</code>。</p>
 """
 
 import re as _re

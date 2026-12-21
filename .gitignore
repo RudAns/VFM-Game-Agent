@@ -20,3 +20,7 @@ tmp_peek/
 *.npy
 *.npz
 !docs/tech_report/img/*.jpg
+
+# 私人文档（不开源）
+docs/HANDOFF.md
+docs/private/

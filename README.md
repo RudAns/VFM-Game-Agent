@@ -213,7 +213,6 @@ docs/           技术报告、开发日志、操作流程
 <table>
 <tr><th width="150" align="left">文档</th><th align="left">内容</th></tr>
 <tr><td><a href="https://github.com/RudAns/VFM-Game-Agent/releases/latest/download/VFM-Game-Agent-Technical-Report.html"><b>技术报告</b></a><br><sub>点击下载</sub></td><td>架构、每个模型的数据与考卷、训练数据可视化、实验结果、失败案例，以及迁移到其他游戏的方法指南和开发新玩法的学习流程（单文件 HTML，用浏览器打开；源文件 <a href="docs/tech_report/index.html">docs/tech_report/index.html</a>）</td></tr>
-<tr><td><a href="docs/HANDOFF.md">开发日志</a></td><td>每次改动、备份、实跑结论</td></tr>
 <tr><td><a href="docs/操作流程.md">操作流程</a></td><td>一步步的操作说明</td></tr>
 <tr><td><a href="docs/research-plan.md">研究计划</a></td><td>项目启动时的初始研究方案（历史记录）</td></tr>
 </table>
