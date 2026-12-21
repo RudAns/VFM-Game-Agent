@@ -681,7 +681,9 @@ body{overflow-x:hidden}
 .layout{display:grid;grid-template-columns:220px minmax(0,1fr);gap:26px;align-items:start;padding-bottom:70px}
 aside{position:sticky;top:74px;max-height:calc(100vh - 90px);overflow:auto;font-size:13px;background:var(--bg-card);border:1px solid var(--border);border-radius:14px;padding:16px 14px}
 aside a{display:block;color:var(--text-secondary);text-decoration:none;padding:3px 6px;border-radius:6px;line-height:1.45}aside a:hover{color:var(--accent-primary);background:var(--accent-primary-soft)}aside a.sub{padding-left:18px;font-size:12px}
-aside a.hide{display:none}aside .t{font-weight:700;color:var(--text-primary);margin:0 0 8px 6px}
+aside a.hide{display:none}aside a.active{color:var(--accent-primary);background:var(--accent-primary-soft);font-weight:650;box-shadow:inset 3px 0 0 var(--accent-primary)}aside a.sub.active{font-weight:600}
+.top-nav nav a.active{color:var(--accent-primary);background:var(--accent-primary-soft)}
+@media(min-width:1760px){.layout{display:block}aside{position:fixed;top:74px;left:max(16px,calc((100vw - 1240px)/2 - 236px));width:220px;max-height:calc(100vh - 92px)}}aside .t{font-weight:700;color:var(--text-primary);margin:0 0 8px 6px}
 main{min-width:0}
 .section-card{background:var(--bg-card);border:1px solid var(--border);border-radius:20px;padding:24px 30px 30px;margin:0 0 22px;box-shadow:var(--shadow-lg);position:relative;overflow:hidden}
 .section-card.hide{display:none}
@@ -1333,6 +1335,16 @@ document.querySelectorAll('.pill').forEach(p=>p.addEventListener('click',()=>{co
  secs.forEach(s=>{const show=g==='全部'||s.dataset.group===g;s.classList.toggle('hide',!show);if(show)n++});
  links.forEach(a=>a.classList.toggle('hide',!(g==='全部'||a.dataset.group===g)));
  cnt.textContent='显示 '+n+' / '+secs.length+' 章';const f=secs.find(s=>!s.classList.contains('hide'));if(f)scrollTo({top:document.querySelector('.filter-bar').offsetTop-70})}));
+const tocMap=new Map(links.map(a=>[a.getAttribute('href').slice(1),a]));const navMap=new Map([...document.querySelectorAll('.top-nav nav a')].map(a=>[a.getAttribute('href').slice(1),a]));
+const targets=[...tocMap.keys()].map(id=>document.getElementById(id)).filter(Boolean);
+const aside=document.querySelector('aside');let cur=null;
+const spy=()=>{const y=scrollY+110;let act=null;for(const t of targets){if(t.offsetParent===null)continue;if(t.getBoundingClientRect().top+scrollY<=y)act=t;}
+ if(act===cur)return;cur=act;links.forEach(a=>a.classList.remove('active'));navMap.forEach(a=>a.classList.remove('active'));if(!act)return;
+ const a=tocMap.get(act.id);a.classList.add('active');const sec=act.closest('.section-card');
+ if(sec&&sec.id!==act.id){const pa=tocMap.get(sec.id);if(pa)pa.classList.add('active')}
+ const nv=sec&&navMap.get(sec.id);if(nv)nv.classList.add('active');
+ if(aside){const ar=aside.getBoundingClientRect(),lr=a.getBoundingClientRect();if(lr.top<ar.top+40||lr.bottom>ar.bottom-40)aside.scrollTop+=lr.top-ar.top-ar.height/2}};
+addEventListener('scroll',spy,{passive:true});addEventListener('resize',spy);spy();
 const lb=document.createElement('div');lb.className='lightbox';lb.setAttribute('role','dialog');lb.setAttribute('aria-label','图片全屏查看');const li=document.createElement('img');lb.appendChild(li);document.body.appendChild(lb);
 document.querySelectorAll('main figure img,.vg img').forEach(im=>im.addEventListener('click',()=>{li.src=im.src;li.alt=im.alt;lb.classList.add('on')}));
 lb.addEventListener('click',()=>lb.classList.remove('on'));addEventListener('keydown',e=>{if(e.key==='Escape')lb.classList.remove('on')});
