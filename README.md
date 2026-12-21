@@ -179,7 +179,7 @@ pip install torch --index-url https://download.pytorch.org/whl/cu128
 pip install -r requirements.txt -r requirements-agent.txt
 ```
 
-> pip 遇到 GBK 解码错误时，先 `set PYTHONUTF8=1`。首次运行会把 DINOv2 和 V-JEPA 2 权重下载到 `models/`；任务头权重不在仓库中。
+> pip 遇到 GBK 解码错误时，先 `set PYTHONUTF8=1`。首次运行会把 DINOv2 和 V-JEPA 2 权重下载到 `models/`；任务头权重不在仓库中，自己训练见 [从零训练指南](docs/从零训练指南.md)。
 
 **控制面板（推荐）**：双击 `start_panel.bat`，在浏览器里启动自动钓鱼和录像。面板显示加载进度，就绪后切回游戏按 **F8** 开始 / 暂停。
 
@@ -203,7 +203,7 @@ agent/          主循环与状态机（auto_fish.py）、编码器封装、各�
 recorder/       录制器：DXGI 截屏 + Raw Input 键鼠
 dataset/        录像 → 训练样本（帧 + 动作）
 tools/          数据检查、离线评估、本地控制面板（tools/panel）
-docs/           技术报告、开发日志、操作流程
+docs/           技术报告、操作流程、从零训练指南
 ```
 
 模型权重（`models/`）、录像（`data/`）和运行日志（`logs/`）体积大，不在仓库中。
@@ -214,6 +214,7 @@ docs/           技术报告、开发日志、操作流程
 <tr><th width="150" align="left">文档</th><th align="left">内容</th></tr>
 <tr><td><a href="https://github.com/RudAns/VFM-Game-Agent/releases/latest/download/VFM-Game-Agent-Technical-Report.html"><b>技术报告</b></a><br><sub>点击下载</sub></td><td>架构、每个模型的数据与考卷、训练数据可视化、实验结果、失败案例，以及迁移到其他游戏的方法指南和开发新玩法的学习流程（单文件 HTML，用浏览器打开；源文件 <a href="docs/tech_report/index.html">docs/tech_report/index.html</a>）</td></tr>
 <tr><td><a href="docs/操作流程.md">操作流程</a></td><td>一步步的操作说明</td></tr>
+<tr><td><a href="docs/从零训练指南.md">从零训练指南</a></td><td>不用现成权重，从录像开始训练出全部模型</td></tr>
 <tr><td><a href="docs/research-plan.md">研究计划</a></td><td>项目启动时的初始研究方案（历史记录）</td></tr>
 </table>
 
