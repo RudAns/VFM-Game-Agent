@@ -16,7 +16,7 @@
 
 <br>
 
-<a href="https://github.com/RudAns/vfm-game-agent/releases/latest/download/VFM-Game-Agent-Technical-Report.html"><img src="docs/assets/report_banner.png" width="860" alt="完整技术报告：16 章、28 张图、实跑标注视频，点击下载"></a>
+<a href="https://github.com/RudAns/VFM-Game-Agent/releases/latest/download/VFM-Game-Agent-Technical-Report.html"><img src="docs/assets/report_banner.png" width="860" alt="完整技术报告：16 章、28 张图、实跑标注视频，点击下载"></a>
 
 <sub>📥 点击上图下载完整技术报告（单文件 HTML，约 18 MB，图片和视频已内嵌）。GitHub 不能直接显示 HTML 页面，下载后双击用浏览器打开即可。</sub>
 
@@ -76,7 +76,7 @@
 | 方法 | 12–13 | **迁移到新游戏的方法指南**、**开发新玩法的学习流程** |
 | 其他 | 14–16 | 局限与讨论、代码与复现、附录（术语表） |
 
-<p align="center"><a href="https://github.com/RudAns/vfm-game-agent/releases/latest/download/VFM-Game-Agent-Technical-Report.html"><img src="https://img.shields.io/badge/%E2%AC%87%20%E4%B8%8B%E8%BD%BD%E5%AE%8C%E6%95%B4%E6%8A%80%E6%9C%AF%E6%8A%A5%E5%91%8A-HTML%20%C2%B7%2018%20MB-ffb020?style=for-the-badge" height="48" alt="下载完整技术报告"></a></p>
+<p align="center"><a href="https://github.com/RudAns/VFM-Game-Agent/releases/latest/download/VFM-Game-Agent-Technical-Report.html"><img src="https://img.shields.io/badge/%E2%AC%87%20%E4%B8%8B%E8%BD%BD%E5%AE%8C%E6%95%B4%E6%8A%80%E6%9C%AF%E6%8A%A5%E5%91%8A-HTML%20%C2%B7%2018%20MB-ffb020?style=for-the-badge" height="48" alt="下载完整技术报告"></a></p>
 
 ## 系统架构
 
@@ -171,7 +171,7 @@ docs/           技术报告、开发日志、操作流程
 
 | 文档 | 内容 |
 |---|---|
-| [技术报告（点击下载）](https://github.com/RudAns/vfm-game-agent/releases/latest/download/VFM-Game-Agent-Technical-Report.html) | 架构、每个模型的数据与考卷、训练数据可视化、实验结果、失败案例，以及迁移到其他游戏的方法指南和开发新玩法的学习流程（单文件 HTML，用浏览器打开；源文件 [docs/tech_report/index.html](docs/tech_report/index.html)） |
+| [技术报告（点击下载）](https://github.com/RudAns/VFM-Game-Agent/releases/latest/download/VFM-Game-Agent-Technical-Report.html) | 架构、每个模型的数据与考卷、训练数据可视化、实验结果、失败案例，以及迁移到其他游戏的方法指南和开发新玩法的学习流程（单文件 HTML，用浏览器打开；源文件 [docs/tech_report/index.html](docs/tech_report/index.html)） |
 | [开发日志](docs/HANDOFF.md) | 每次改动、备份、实跑结论 |
 | [操作流程](docs/操作流程.md) | 一步步的操作说明 |
 | [研究计划](docs/research-plan.md) | 最初的研究计划 |
